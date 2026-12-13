@@ -33,7 +33,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden" PanningMode="VerticalOnly">
                         <StackPanel x:Name="CategoryListPanel" />
                     </ScrollViewer>
                 </Grid>
@@ -51,7 +51,7 @@
                     <Button Content="✕ Close" HorizontalAlignment="Right" Style="{StaticResource GlassButtonStyle}" Click="Close_Click" />
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" PanningMode="VerticalOnly">
                     <StackPanel x:Name="ContentPanel" />
                 </ScrollViewer>
             </Grid>

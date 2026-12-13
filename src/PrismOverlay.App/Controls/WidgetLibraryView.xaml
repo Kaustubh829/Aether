@@ -36,7 +36,7 @@
                 </StackPanel>
             </Grid>
 
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden" PanningMode="VerticalOnly">
                 <WrapPanel x:Name="CatalogPanel" />
             </ScrollViewer>
         </Grid>
