@@ -97,12 +97,14 @@
                 </Grid>
             </Border>
 
-            <!-- DYNAMIC 6-PAGE BENTO GRID -->
+            <!-- DYNAMIC 6-PAGE BENTO GRID (Scrollbar hidden by default; smooth inertial wheel/touchpad scroll retained) -->
             <ScrollViewer
                 x:Name="PageScroller"
                 Grid.Row="1"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalScrollBarVisibility="Disabled">
+                VerticalScrollBarVisibility="Hidden"
+                HorizontalScrollBarVisibility="Disabled"
+                PanningMode="VerticalOnly"
+                PreviewMouseWheel="PageScroller_PreviewMouseWheel">
                 <WrapPanel x:Name="WidgetCanvas" Orientation="Horizontal" />
             </ScrollViewer>
 

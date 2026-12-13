@@ -46,6 +46,7 @@ public partial class App : Application
         collection.AddSingleton<WindowsMediaService>();
         collection.AddSingleton<SystemMonitorService>();
         collection.AddSingleton<HardwareExtendedService>();
+        collection.AddSingleton<PerformanceDiagnosticsService>();
         collection.AddSingleton<SystemUtilitiesService>();
         collection.AddSingleton<DashboardStateService>();
         collection.AddSingleton(new OverlayAppearanceConfig());
@@ -63,6 +64,7 @@ public partial class App : Application
             _services.GetRequiredService<LiveCaptureBackdropService>(),
             startupService,
             _services.GetRequiredService<DashboardStateService>(),
+            _services.GetRequiredService<PerformanceDiagnosticsService>(),
             _services.GetRequiredService<OverlayAppearanceConfig>(),
             ShutdownApplication);
 
