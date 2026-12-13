@@ -16,8 +16,12 @@
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0" Margin="0,0,0,12">
-                <TextBlock Text="Widget Library (All 50 Features)" FontSize="19" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" />
-                <Button Content="✕ Close" HorizontalAlignment="Right" Style="{StaticResource GlassButtonStyle}" Click="Close_Click" />
+                <TextBlock Text="Widget Library (All 51 Features)" FontSize="19" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Restore 20 Defaults" Style="{StaticResource GlassButtonStyle}" Click="RestoreDefaults_Click" Margin="0,0,6,0" />
+                    <Button Content="Clear Page" Style="{StaticResource GlassButtonStyle}" Click="ClearPage_Click" Margin="0,0,6,0" />
+                    <Button Content="✕ Close" Style="{StaticResource GlassButtonStyle}" Click="Close_Click" />
+                </StackPanel>
             </Grid>
 
             <Grid Grid.Row="1" Margin="0,0,0,12">

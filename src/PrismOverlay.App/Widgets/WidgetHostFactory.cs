@@ -78,19 +78,20 @@ public sealed partial class WidgetHostFactory
 
         double width = instance.Size switch
         {
-            WidgetSize.ExtraSmall => 240,
-            WidgetSize.Small => 285,
-            WidgetSize.Medium => 375,
-            WidgetSize.Large => 475,
-            WidgetSize.Wide or WidgetSize.ExtraLarge => 620,
-            _ => 375
+            WidgetSize.ExtraSmall => 225,
+            WidgetSize.Small => 260,
+            WidgetSize.Medium => 365,
+            WidgetSize.Large => 465,
+            WidgetSize.Wide or WidgetSize.ExtraLarge => 610,
+            _ => 365
         };
 
         var card = new Border
         {
             Style = (Style)Application.Current.FindResource("GlassTileStyle"),
             Width = width,
-            MinHeight = 165,
+            MinHeight = instance.Size <= WidgetSize.Small ? 128 : 160,
+            Padding = instance.Size <= WidgetSize.Small ? new Thickness(14) : new Thickness(18),
             Margin = new Thickness(0, 0, _state.Config.Settings.TileSpacing, _state.Config.Settings.TileSpacing),
             Tag = instance
         };
@@ -114,6 +115,22 @@ public sealed partial class WidgetHostFactory
             new FloatingWidgetWindow(title, body).Show();
         };
         menu.Items.Add(detachItem);
+
+        var moveMenu = new MenuItem { Header = "Move to Page" };
+        foreach (var targetPage in _state.Config.Pages)
+        {
+            if (targetPage.Id == page.Id) continue;
+            var pItem = new MenuItem { Header = targetPage.Name };
+            pItem.Click += (_, _) =>
+            {
+                page.Widgets.Remove(instance);
+                targetPage.Widgets.Add(instance);
+                _state.Config.SavePages();
+                _requestLayoutRebuild();
+            };
+            moveMenu.Items.Add(pItem);
+        }
+        menu.Items.Add(moveMenu);
 
         var removeItem = new MenuItem { Header = "Remove from Page (keeps data)" };
         removeItem.Click += (_, _) =>
