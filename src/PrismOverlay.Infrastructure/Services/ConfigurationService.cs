@@ -41,6 +41,12 @@ public sealed class ConfigurationService
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void ReplaceSettings(AppSettingsModel settings)
+    {
+        Settings = settings;
+        SaveSettings();
+    }
+
     /// <summary>
     /// Coalesces rapid slider/color adjustments so SQLite writes never block the UI thread during dragging.
     /// </summary>

@@ -100,9 +100,9 @@ public partial class OverlayWindow : Window
             return false;
         });
 
-        // Global Hotkey (Alt+Space preferred, Ctrl+Alt+Space fallback)
+        // Universal Global Hotkey: Ctrl + Alt + Space
         _hotkeyService = new GlobalHotkeyService(_subclassHelper);
-        _hotkeyService.Initialize(_windowHelper.Hwnd, NativeMethods.MOD_ALT, NativeMethods.VK_SPACE);
+        _hotkeyService.Initialize(_windowHelper.Hwnd, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT, NativeMethods.VK_SPACE);
         _hotkeyService.ToggleOverlayRequested += (_, _) => Dispatcher.Invoke(ToggleOverlay);
 
         // System Tray
@@ -118,7 +118,7 @@ public partial class OverlayWindow : Window
         WidgetLibraryOverlay.CloseRequested += (_, _) => WidgetLibraryOverlay.Visibility = Visibility.Collapsed;
         WidgetLibraryOverlay.LayoutChanged += (_, _) => RebuildActivePage();
 
-        SettingsCenterOverlay.CloseRequested += (_, _) => SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+        SettingsCenterOverlay.CloseRequested += (_, _) => CloseSettingsAnimated();
         SettingsCenterOverlay.AppearanceChanged += (_, _) => ApplyAllAppearance();
         SettingsCenterOverlay.LayoutChanged += (_, _) => RebuildActivePage();
         SettingsCenterOverlay.Initialize(_state, _startupService, _backdropService, BuildDiagnosticsSummary());
@@ -428,7 +428,43 @@ public partial class OverlayWindow : Window
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
-        SettingsCenterOverlay.Visibility = SettingsCenterOverlay.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (SettingsCenterOverlay.Visibility == Visibility.Visible)
+        {
+            CloseSettingsAnimated();
+        }
+        else
+        {
+            SettingsCenterOverlay.BeginEditingSession();
+            SettingsCenterOverlay.Visibility = Visibility.Visible;
+            if (_state.Config.Settings.AnimationsEnabled && !_state.Config.Settings.ReducedMotion)
+            {
+                var dur = TimeSpan.FromMilliseconds(200);
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                SettingsSlideTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-540, 0, dur) { EasingFunction = ease });
+                SettingsCenterOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur));
+            }
+            else
+            {
+                SettingsSlideTransform.X = 0;
+                SettingsCenterOverlay.Opacity = 1;
+            }
+        }
+    }
+
+    private void CloseSettingsAnimated()
+    {
+        if (_state.Config.Settings.AnimationsEnabled && !_state.Config.Settings.ReducedMotion)
+        {
+            var dur = TimeSpan.FromMilliseconds(160);
+            var slide = new DoubleAnimation(0, -540, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            slide.Completed += (_, _) => SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+            SettingsSlideTransform.BeginAnimation(TranslateTransform.XProperty, slide);
+            SettingsCenterOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, dur));
+        }
+        else
+        {
+            SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void QuickTheme_Click(object sender, RoutedEventArgs e)
@@ -522,8 +558,8 @@ public partial class OverlayWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (SettingsCenterOverlay.Visibility == Visibility.Visible) SettingsCenterOverlay.Visibility = Visibility.Collapsed;
-            else if (WidgetLibraryOverlay.Visibility == Visibility.Visible) WidgetLibraryOverlay.Visibility = Visibility.Collapsed;
+            if (WidgetLibraryOverlay.Visibility == Visibility.Visible) WidgetLibraryOverlay.Visibility = Visibility.Collapsed;
+            else if (SettingsCenterOverlay.Visibility == Visibility.Visible) CloseSettingsAnimated();
             else HideOverlay();
         }
         else if (e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
