@@ -198,7 +198,7 @@ public sealed partial class WidgetHostFactory
         {
             int done = _state.Tasks.Count(t => t.IsCompleted);
             int total = _state.Tasks.Count;
-            txt.Text = $"✓ Tasks: {done}/{total}\n💧 Water: {_state.Water.TotalMl} ml / {_state.Water.GoalMl} ml\n⏱ Focus Sessions: {_state.PomoCompletedToday}\n✦ Habits Done Today: {_state.Habits.Count(h => h.CompletedToday)}/{_state.Habits.Count}";
+            txt.Text = $"✓ Tasks: {done}/{total}\n💧 Water: {_state.TodayHydrationMl} ml / {_state.Config.Settings.Hydration.DailyGoalMl} ml\n⏱ Focus Sessions: {_state.PomoCompletedToday}\n✦ Habits Done Today: {_state.Habits.Count(h => h.CompletedToday)}/{_state.Habits.Count}";
         }
         Refresh();
         SubscribeTick(sp, Refresh);

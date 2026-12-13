@@ -149,12 +149,17 @@ public sealed class AppSettingsModel
     public bool UseFahrenheit { get; set; } = false;
     public string CurrencySymbol { get; set; } = "$";
 
+    // Wellness (Hydration & Medicine Reminders)
+    public HydrationSettings Hydration { get; set; } = new();
+    public MedicineReminderSettings Medicine { get; set; } = new();
+
     // Privacy & Performance
     public bool ClipboardMonitoringEnabled { get; set; } = true;
     public bool ClipboardPersistenceEnabled { get; set; } = false;
     public int ClipboardMaxItems { get; set; } = 30;
     public bool ScreenTimeMonitoringEnabled { get; set; } = false; // Explicitly opt-in
     public PerformanceMode PerformanceMode { get; set; } = PerformanceMode.Balanced;
+    public bool AdaptiveOptimizationEnabled { get; set; } = true;
     public int MonitoringIntervalMs { get; set; } = 1000;
 }
 

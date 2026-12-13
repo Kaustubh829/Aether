@@ -39,6 +39,7 @@ public partial class App : Application
         collection.AddSingleton<IStartupService, WindowsStartupService>();
         collection.AddSingleton<ProductivityRepository>();
         collection.AddSingleton<ExpandedDataRepository>();
+        collection.AddSingleton<WellnessRepository>();
         collection.AddSingleton<ConfigurationService>();
         collection.AddSingleton<CoreAudioService>();
         collection.AddSingleton<AudioSessionAndOutputService>();

@@ -206,7 +206,8 @@ public sealed partial class WidgetHostFactory
     {
         "tasks" => BuildTasksWidget(),
         "notes" => BuildNotesWidget(),
-        "water" => BuildWaterWidget(),
+        "water" => new HydrationTrackerControl(_state),
+        "medicine" => new MedicineReminderControl(_state),
         "pomodoro" => BuildPomodoroWidget(),
         "media_player" => BuildMediaPlayerWidget(),
         "audio_visualizer" => BuildVisualizerWidget(),

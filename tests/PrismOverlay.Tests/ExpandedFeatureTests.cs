@@ -6,14 +6,16 @@ namespace PrismOverlay.Tests;
 public class ExpandedFeatureTests
 {
     [Fact]
-    public void WidgetRegistry_HasAll50FeaturesAnd20DefaultOverviewWidgets()
+    public void WidgetRegistry_HasAll51FeaturesAndTopLeftWellnessPair()
     {
         var pages = WidgetRegistry.CreateDefaultPages();
 
         Assert.Equal(6, pages.Count);
         Assert.Equal("overview", pages[0].Id);
         Assert.Equal(20, pages[0].Widgets.Count);
-        Assert.True(WidgetRegistry.All.Count >= 47);
+        Assert.Equal("water", pages[0].Widgets[0].WidgetId);
+        Assert.Equal("medicine", pages[0].Widgets[1].WidgetId);
+        Assert.True(WidgetRegistry.All.Count >= 48);
         Assert.All(pages[0].Widgets, w => Assert.NotNull(WidgetRegistry.Find(w.WidgetId)));
     }
 
