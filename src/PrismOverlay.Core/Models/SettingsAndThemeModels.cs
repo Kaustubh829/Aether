@@ -149,9 +149,15 @@ public sealed class AppSettingsModel
     public bool UseFahrenheit { get; set; } = false;
     public string CurrencySymbol { get; set; } = "$";
 
-    // Wellness (Hydration & Medicine Reminders)
+    // Wellness & Reminders
     public HydrationSettings Hydration { get; set; } = new();
     public MedicineReminderSettings Medicine { get; set; } = new();
+    public bool FloatingReminderPopupsEnabled { get; set; } = true;
+    public bool ReminderFollowUpPromptEnabled { get; set; } = true;
+
+    // Startup Branding
+    public bool StartupAnimationEnabled { get; set; } = true;
+    public string StartupSubtitle { get; set; } = "Your world. One gesture away.";
 
     // Privacy & Performance
     public bool ClipboardMonitoringEnabled { get; set; } = true;

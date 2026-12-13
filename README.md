@@ -1,4 +1,4 @@
-# Aether (v0.2.0 — Performance & Wellness Update)
+# Aether (v0.3.0)
 
 > **[Download Aether for Windows 11 (x64)](https://github.com/Kaustubh829/Aether/releases)**
 

@@ -12,20 +12,24 @@
         <!-- Mode Selector Pills -->
         <WrapPanel x:Name="ModePillsPanel" Grid.Row="0" Margin="0,0,0,10" />
 
-        <!-- Center: Animated Glass + Cumulative Gauge -->
-        <Grid Grid.Row="1" Margin="0,0,0,10">
+        <!-- Compact Center: Small Animated Glass + Cumulative Gauge -->
+        <Grid Grid.Row="1" Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="96" />
-                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="62" />
+                <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Translucent Drinking Glass -->
-            <Grid Grid.Column="0" Height="110" RenderTransformOrigin="0.5,0.5">
+            <!-- Compact Translucent Drinking Glass -->
+            <Grid Grid.Column="0" Height="74" RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform>
                     <ScaleTransform x:Name="GlassScale" ScaleX="1" ScaleY="1" />
                 </Grid.RenderTransform>
-                <Canvas x:Name="GlassCanvas" Width="76" Height="102" ClipToBounds="True" />
+                <Canvas x:Name="GlassCanvas" Width="56" Height="70" ClipToBounds="True">
+                    <Canvas.RenderTransform>
+                        <ScaleTransform ScaleX="0.72" ScaleY="0.68" />
+                    </Canvas.RenderTransform>
+                </Canvas>
                 <Border
                     x:Name="CompletedBadge"
                     VerticalAlignment="Top"
@@ -33,17 +37,17 @@
                     Background="#3338BDF8"
                     BorderBrush="#8838BDF8"
                     BorderThickness="1"
-                    CornerRadius="9"
-                    Padding="6,2">
-                    <TextBlock x:Name="CompletedGlassesText" Text="×0" FontSize="10.5" FontWeight="SemiBold" Foreground="#BAE6FD" />
+                    CornerRadius="8"
+                    Padding="4,1">
+                    <TextBlock x:Name="CompletedGlassesText" Text="×0" FontSize="9.5" FontWeight="SemiBold" Foreground="#BAE6FD" />
                 </Border>
             </Grid>
 
             <!-- Cumulative Hydration Gauge + Stats -->
             <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                <TextBlock x:Name="TotalMlText" Text="0 / 2000 ml" FontSize="17" FontWeight="SemiBold" Foreground="#F8FAFC" />
-                <TextBlock x:Name="RemainingText" Text="2000 ml remaining • 0%" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,8" />
-                <Grid x:Name="GaugeHost" Height="22" />
+                <TextBlock x:Name="TotalMlText" Text="0 / 2000 ml" FontSize="14.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                <TextBlock x:Name="RemainingText" Text="2000 ml remaining • 0%" FontSize="10.5" Foreground="#94A3B8" Margin="0,1,0,6" />
+                <Grid x:Name="GaugeHost" Height="14" />
             </StackPanel>
         </Grid>
 

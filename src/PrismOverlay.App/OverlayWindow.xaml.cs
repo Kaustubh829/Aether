@@ -100,9 +100,9 @@ public partial class OverlayWindow : Window
             return false;
         });
 
-        // Global Hotkey (Alt+Space preferred, Ctrl+Alt+Space fallback)
+        // Universal Global Hotkey: Ctrl + Alt + Space
         _hotkeyService = new GlobalHotkeyService(_subclassHelper);
-        _hotkeyService.Initialize(_windowHelper.Hwnd, NativeMethods.MOD_ALT, NativeMethods.VK_SPACE);
+        _hotkeyService.Initialize(_windowHelper.Hwnd, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT, NativeMethods.VK_SPACE);
         _hotkeyService.ToggleOverlayRequested += (_, _) => Dispatcher.Invoke(ToggleOverlay);
 
         // System Tray
@@ -118,10 +118,24 @@ public partial class OverlayWindow : Window
         WidgetLibraryOverlay.CloseRequested += (_, _) => WidgetLibraryOverlay.Visibility = Visibility.Collapsed;
         WidgetLibraryOverlay.LayoutChanged += (_, _) => RebuildActivePage();
 
-        SettingsCenterOverlay.CloseRequested += (_, _) => SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+        SettingsCenterOverlay.CloseRequested += (_, _) => CloseSettingsAnimated();
         SettingsCenterOverlay.AppearanceChanged += (_, _) => ApplyAllAppearance();
         SettingsCenterOverlay.LayoutChanged += (_, _) => RebuildActivePage();
+        SettingsCenterOverlay.PreviewStartupRequested += (_, _) => ShowStartupSplash(isPreview: true);
         SettingsCenterOverlay.Initialize(_state, _startupService, _backdropService, BuildDiagnosticsSummary());
+
+        _state.ReminderDue += (_, rem) =>
+        {
+            Dispatcher.Invoke(() =>
+            {
+                UpdateNotificationBell();
+                if (_state.Config.Settings.FloatingReminderPopupsEnabled)
+                {
+                    new FloatingReminderWindow(_state, rem).Show();
+                }
+            });
+        };
+        _state.DataChanged += (_, _) => Dispatcher.Invoke(UpdateNotificationBell);
 
         _activePageId = _state.Config.Settings.ActivePageId;
         if (_state.Config.Pages.All(p => p.Id != _activePageId))
@@ -371,6 +385,7 @@ public partial class OverlayWindow : Window
         {
             _targetScrollOffset = PageScroller.VerticalOffset;
             _scrollAnimating = true;
+            _backdropService.SetInteractionPriority(true);
             CompositionTarget.Rendering += OnSmoothScrollFrame;
         }
 
@@ -386,6 +401,7 @@ public partial class OverlayWindow : Window
         {
             PageScroller.ScrollToVerticalOffset(_targetScrollOffset);
             _scrollAnimating = false;
+            _backdropService.SetInteractionPriority(false);
             CompositionTarget.Rendering -= OnSmoothScrollFrame;
             return;
         }
@@ -426,7 +442,43 @@ public partial class OverlayWindow : Window
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
-        SettingsCenterOverlay.Visibility = SettingsCenterOverlay.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (SettingsCenterOverlay.Visibility == Visibility.Visible)
+        {
+            CloseSettingsAnimated();
+        }
+        else
+        {
+            SettingsCenterOverlay.BeginEditingSession();
+            SettingsCenterOverlay.Visibility = Visibility.Visible;
+            if (_state.Config.Settings.AnimationsEnabled && !_state.Config.Settings.ReducedMotion)
+            {
+                var dur = TimeSpan.FromMilliseconds(200);
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                SettingsSlideTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-540, 0, dur) { EasingFunction = ease });
+                SettingsCenterOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur));
+            }
+            else
+            {
+                SettingsSlideTransform.X = 0;
+                SettingsCenterOverlay.Opacity = 1;
+            }
+        }
+    }
+
+    private void CloseSettingsAnimated()
+    {
+        if (_state.Config.Settings.AnimationsEnabled && !_state.Config.Settings.ReducedMotion)
+        {
+            var dur = TimeSpan.FromMilliseconds(160);
+            var slide = new DoubleAnimation(0, -540, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            slide.Completed += (_, _) => SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+            SettingsSlideTransform.BeginAnimation(TranslateTransform.XProperty, slide);
+            SettingsCenterOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, dur));
+        }
+        else
+        {
+            SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void QuickTheme_Click(object sender, RoutedEventArgs e)
@@ -520,8 +572,10 @@ public partial class OverlayWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (SettingsCenterOverlay.Visibility == Visibility.Visible) SettingsCenterOverlay.Visibility = Visibility.Collapsed;
+            if (StartupSplashLayer.Visibility == Visibility.Visible) StartupSplashLayer.Visibility = Visibility.Collapsed;
+            else if (NotificationPopup.Visibility == Visibility.Visible) NotificationPopup.Visibility = Visibility.Collapsed;
             else if (WidgetLibraryOverlay.Visibility == Visibility.Visible) WidgetLibraryOverlay.Visibility = Visibility.Collapsed;
+            else if (SettingsCenterOverlay.Visibility == Visibility.Visible) CloseSettingsAnimated();
             else HideOverlay();
         }
         else if (e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
@@ -539,6 +593,83 @@ public partial class OverlayWindow : Window
             e.Handled = true;
             StepPage(1);
         }
+    }
+
+    private void NotificationBell_Click(object sender, RoutedEventArgs e)
+    {
+        if (NotificationPopup.Visibility == Visibility.Visible)
+        {
+            NotificationPopup.Visibility = Visibility.Collapsed;
+            return;
+        }
+        NotificationListPanel.Children.Clear();
+        if (_state.Notifications.Count == 0)
+        {
+            NotificationListPanel.Children.Add(new TextBlock { Text = "No notifications yet.", FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)) });
+        }
+        else
+        {
+            foreach (var n in _state.Notifications.Take(12))
+            {
+                n.IsRead = true;
+                NotificationListPanel.Children.Add(new TextBlock
+                {
+                    Text = $"• [{n.Category}] {n.Title} — {n.Message} ({n.Timestamp:HH:mm})",
+                    FontSize = 11.5,
+                    Foreground = Brushes.White,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 6)
+                });
+            }
+        }
+        UpdateNotificationBell();
+        NotificationPopup.Visibility = Visibility.Visible;
+    }
+
+    private void ClearNotifications_Click(object sender, RoutedEventArgs e)
+    {
+        _state.Notifications.Clear();
+        NotificationListPanel.Children.Clear();
+        NotificationListPanel.Children.Add(new TextBlock { Text = "All cleared.", FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)) });
+        UpdateNotificationBell();
+    }
+
+    private void UpdateNotificationBell()
+    {
+        int unread = _state.Notifications.Count(n => !n.IsRead);
+        NotificationBellBtn.Content = unread > 0 ? $"🔔 {unread}" : "🔔";
+    }
+
+    public void ShowStartupSplash(bool isPreview = false)
+    {
+        if (!isPreview && (!_state.Config.Settings.StartupAnimationEnabled || _state.Config.Settings.ReducedMotion))
+        {
+            return;
+        }
+        StartupSubtitleText.Text = _state.Config.Settings.StartupSubtitle;
+        StartupLogo.SetAnimated(_state.Config.Settings.AnimationsEnabled && !_state.Config.Settings.ReducedMotion);
+        StartupSplashLayer.Opacity = 1;
+        StartupSplashLayer.Visibility = Visibility.Visible;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1250) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(260));
+            fade.Completed += (_, _) =>
+            {
+                StartupSplashLayer.Visibility = Visibility.Collapsed;
+                StartupLogo.SetAnimated(false);
+            };
+            StartupSplashLayer.BeginAnimation(OpacityProperty, fade);
+        };
+        timer.Start();
+    }
+
+    private void StartupSplash_Dismiss(object sender, MouseButtonEventArgs e)
+    {
+        StartupSplashLayer.Visibility = Visibility.Collapsed;
+        StartupLogo.SetAnimated(false);
     }
 
     private void HideButton_Click(object sender, RoutedEventArgs e) => HideOverlay();

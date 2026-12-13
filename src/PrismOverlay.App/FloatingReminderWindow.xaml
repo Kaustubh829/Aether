@@ -1,0 +1,47 @@
+<Window
+    x:Class="PrismOverlay.App.FloatingReminderWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Aether Reminder"
+    Width="380"
+    SizeToContent="Height"
+    WindowStyle="None"
+    AllowsTransparency="True"
+    Background="Transparent"
+    Topmost="True"
+    ShowInTaskbar="False"
+    ShowActivated="False">
+    <Border
+        Style="{StaticResource GlassTileStyle}"
+        Background="#EE0B1120"
+        BorderBrush="#8838BDF8"
+        Padding="16"
+        Margin="10">
+        <StackPanel>
+            <Grid Margin="0,0,0,6">
+                <TextBlock Text="🔔 AETHER REMINDER" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC" VerticalAlignment="Center" />
+                <Button Content="✕" HorizontalAlignment="Right" Padding="6,2" Style="{StaticResource GlassButtonStyle}" Click="Dismiss_Click" />
+            </Grid>
+
+            <TextBlock x:Name="TitleText" Text="Reminder" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" Margin="0,0,0,4" />
+            <TextBlock x:Name="TimeText" Text="Due now" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,12" />
+
+            <!-- Primary Actions -->
+            <WrapPanel x:Name="PrimaryActions">
+                <Button Content="✓ Mark Done" Style="{StaticResource AccentPillButtonStyle}" Click="Done_Click" Margin="0,0,6,6" />
+                <Button Content="⏰ Snooze 10m" Style="{StaticResource GlassButtonStyle}" Click="Snooze_Click" Margin="0,0,6,6" />
+                <Button Content="Tomorrow" Style="{StaticResource GlassButtonStyle}" Click="Tomorrow_Click" Margin="0,0,6,6" />
+            </WrapPanel>
+
+            <!-- Optional Follow-Up Prompt after Dismiss -->
+            <StackPanel x:Name="FollowUpPanel" Visibility="Collapsed" Margin="0,6,0,0">
+                <TextBlock Text="Would you like to reschedule this task or mark it as done?" FontSize="12" Foreground="#FDE68A" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Mark Done" Style="{StaticResource AccentPillButtonStyle}" Click="Done_Click" Margin="0,0,6,0" />
+                    <Button Content="Tomorrow" Style="{StaticResource GlassButtonStyle}" Click="Tomorrow_Click" Margin="0,0,6,0" />
+                    <Button Content="Dismiss Anyway" Style="{StaticResource GlassButtonStyle}" Click="DismissAnyway_Click" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

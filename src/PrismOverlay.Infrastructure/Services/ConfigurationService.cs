@@ -17,6 +17,7 @@ public sealed class ConfigurationService
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
     private readonly ProductivityRepository _repo;
+    private System.Threading.Timer? _debounceSaveTimer;
 
     public AppSettingsModel Settings { get; private set; }
     public List<DashboardPageConfig> Pages { get; private set; }
@@ -35,7 +36,27 @@ public sealed class ConfigurationService
 
     public void SaveSettings()
     {
+        _debounceSaveTimer?.Dispose();
         _repo.SetSetting(SettingsKey, JsonSerializer.Serialize(Settings, JsonOpts));
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ReplaceSettings(AppSettingsModel settings)
+    {
+        Settings = settings;
+        SaveSettings();
+    }
+
+    /// <summary>
+    /// Coalesces rapid slider/color adjustments so SQLite writes never block the UI thread during dragging.
+    /// </summary>
+    public void SaveSettingsDebounced(int delayMs = 350)
+    {
+        _debounceSaveTimer?.Dispose();
+        _debounceSaveTimer = new System.Threading.Timer(_ =>
+        {
+            _repo.SetSetting(SettingsKey, JsonSerializer.Serialize(Settings, JsonOpts));
+        }, null, delayMs, Timeout.Infinite);
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 

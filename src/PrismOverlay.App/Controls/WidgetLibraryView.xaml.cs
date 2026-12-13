@@ -134,5 +134,25 @@ public partial class WidgetLibraryView : UserControl
         }
     }
 
+    private void RestoreDefaults_Click(object sender, RoutedEventArgs e)
+    {
+        if (_state is null) return;
+        _state.Config.ResetOverviewTo20Defaults();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+        RenderCatalog();
+    }
+
+    private void ClearPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_state is null || _activePage is null) return;
+        if (MessageBox.Show($"Remove all widgets from '{_activePage.Name}'? Your tasks, notes, and personal data will NOT be deleted.", "Clear Page", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+        {
+            _activePage.Widgets.Clear();
+            _state.Config.SavePages();
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
+            RenderCatalog();
+        }
+    }
+
     private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 }

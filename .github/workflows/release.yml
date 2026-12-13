@@ -40,7 +40,8 @@ jobs:
       - name: Publish GitHub Pre-Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "Aether ${{ github.ref_name }} — Performance & Wellness Update"
+          name: "Aether ${{ github.ref_name }} — Branding, Smart Planning & Live Previews"
+          draft: true
           prerelease: true
           generate_release_notes: true
           body: |

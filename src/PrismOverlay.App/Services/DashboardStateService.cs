@@ -44,6 +44,7 @@ public sealed class DashboardStateService : IDisposable
     public int TodayHydrationMl { get; set; }
     public List<MedicineItemModel> Medicines { get; private set; }
     public Dictionary<long, MedicineIntakeLog> TodayMedicineLogs { get; private set; }
+    public DateTime SelectedCalendarDate { get; set; } = DateTime.Today;
     public List<string> ClipboardHistory { get; } = [];
     public List<string> FileShelf { get; } = [];
     public List<NotificationRecord> Notifications { get; } = [];
@@ -80,6 +81,7 @@ public sealed class DashboardStateService : IDisposable
 
     public event EventHandler? TickUpdated;
     public event EventHandler? DataChanged;
+    public event EventHandler<ReminderItemModel>? ReminderDue;
 
     public DashboardStateService(
         ProductivityRepository repo,
@@ -209,12 +211,13 @@ public sealed class DashboardStateService : IDisposable
             }
         }
 
-        // 5. Reminders check
+        // 5. Reminders check (fires floating alert even while hidden in tray)
         foreach (var r in Reminders.Where(x => !x.IsFired && !x.IsCompleted && x.TriggerAt <= DateTime.Now))
         {
             r.IsFired = true;
             ExpandedRepo.MarkReminderFired(r.Id);
             PushNotification("Reminder", r.Title, "Reminders");
+            ReminderDue?.Invoke(this, r);
         }
 
         // 6. Opt-in Screen Time Tracking

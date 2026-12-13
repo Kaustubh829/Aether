@@ -77,8 +77,8 @@ public static class WidgetRegistry
                 Icon = "◈",
                 Order = 0,
                 Widgets = CreateInstances(
-                    ("water", WidgetSize.Medium),
-                    ("medicine", WidgetSize.Medium),
+                    ("water", WidgetSize.Small),
+                    ("medicine", WidgetSize.Small),
                     ("tasks", WidgetSize.Large),
                     ("media_player", WidgetSize.Large),
                     ("calendar", WidgetSize.Medium),

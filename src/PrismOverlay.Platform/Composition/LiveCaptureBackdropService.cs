@@ -28,6 +28,7 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
 
     private Thread? _captureThread;
     private volatile bool _capturing;
+    private volatile bool _interactionPriorityActive;
     private volatile int _frameIntervalMs = 45; // ~22 FPS smooth live background without starving UI
 
     private WriteableBitmap? _bitmap;
@@ -63,6 +64,11 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
         fps = Math.Clamp(fps, 8, 30);
         _frameIntervalMs = 1000 / fps;
     }
+
+    /// <summary>
+    /// Temporarily yields GPU blur bandwidth during active scrolling or slider dragging.
+    /// </summary>
+    public void SetInteractionPriority(bool active) => _interactionPriorityActive = active;
 
     public bool Attach(object window, OverlayAppearanceConfig initialConfig)
     {
@@ -133,16 +139,16 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
         while (_capturing)
         {
             var mon = _currentMonitor;
-            if (mon is not null && _targetImage is not null)
+            if (mon is not null && _targetImage is not null && !_interactionPriorityActive)
             {
-                // 1/3 resolution (640x360 on 1080p) is 2.25x faster and identical under Gaussian blur
-                int targetW = Math.Max(320, mon.Width / 3);
-                int targetH = Math.Max(180, mon.Height / 3);
+                // 1/4 resolution (480x270 on 1080p) is ultra-fast and identical under 30-55px Gaussian blur
+                int targetW = Math.Max(280, mon.Width / 4);
+                int targetH = Math.Max(160, mon.Height / 4);
 
                 CaptureFrameOffThread(mon, targetW, targetH);
             }
 
-            Thread.Sleep(_frameIntervalMs);
+            Thread.Sleep(_interactionPriorityActive ? 120 : _frameIntervalMs);
         }
     }
 

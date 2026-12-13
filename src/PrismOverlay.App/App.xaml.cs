@@ -80,6 +80,7 @@ public partial class App : Application
         if (!startInTray)
         {
             _overlayWindow.ShowOverlay();
+            _overlayWindow.ShowStartupSplash(isPreview: false);
         }
     }
 
