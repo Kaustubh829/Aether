@@ -249,48 +249,75 @@ public sealed partial class WidgetHostFactory
     private UIElement BuildTasksWidget()
     {
         var sp = new StackPanel();
-        var input = new TextBox { Style = (Style)Application.Current.FindResource("GlassTextBoxStyle"), Margin = new Thickness(0, 0, 0, 8), ToolTip = "Type a task and press Enter" };
+        string activeView = "Today";
+        DateTime scheduleDate = DateTime.Today;
+
+        var viewRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        var input = new TextBox { Style = (Style)Application.Current.FindResource("GlassTextBoxStyle"), Margin = new Thickness(0, 0, 0, 6), ToolTip = "Type a task and press Enter" };
+        var schedRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         var listPanel = new StackPanel();
-        var progText = new TextBlock { FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), Margin = new Thickness(0, 0, 0, 6) };
+        var progText = new TextBlock { FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), Margin = new Thickness(0, 0, 0, 4) };
 
         void Refresh()
         {
             listPanel.Children.Clear();
-            var items = _state.Config.Settings.ShowCompletedTasks
-                ? _state.Tasks
-                : _state.Tasks.Where(t => !t.IsCompleted).ToList();
+            var today = DateTime.Today;
+            IEnumerable<TaskItemModel> query = _state.Tasks;
+            query = activeView switch
+            {
+                "Today" => query.Where(t => !t.DueDate.HasValue || t.DueDate.Value.Date == today),
+                "Upcoming" => query.Where(t => t.DueDate.HasValue && t.DueDate.Value.Date > today),
+                "Overdue" => query.Where(t => !t.IsCompleted && t.DueDate.HasValue && t.DueDate.Value.Date < today),
+                _ => query
+            };
+            if (!_state.Config.Settings.ShowCompletedTasks) query = query.Where(t => !t.IsCompleted);
 
-            foreach (var t in items.Take(8))
+            foreach (var t in query.Take(7))
             {
                 listPanel.Children.Add(new TaskItemRow(t,
                     (task, done) =>
                     {
                         _state.Repo.SetTaskCompleted(task.Id, done);
-                        progText.Text = $"{_state.Tasks.Count(x => x.IsCompleted)}/{_state.Tasks.Count} completed";
+                        _state.NotifyDataChanged();
                     },
                     task =>
                     {
                         _state.Repo.DeleteTask(task.Id);
                         _state.Tasks.Remove(task);
-                        Refresh();
+                        _state.NotifyDataChanged();
                     }));
             }
-            progText.Text = $"{_state.Tasks.Count(x => x.IsCompleted)}/{_state.Tasks.Count} completed";
+            progText.Text = $"{_state.Tasks.Count(x => x.IsCompleted)}/{_state.Tasks.Count} completed ({activeView})";
         }
+
+        foreach (string v in new[] { "Today", "Upcoming", "Overdue", "All" })
+        {
+            var vBtn = SmallGlassBtn(v, () => { activeView = v; Refresh(); });
+            viewRow.Children.Add(vBtn);
+        }
+
+        var schedLabel = new TextBlock { Text = "Due: Today", FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+        schedRow.Children.Add(schedLabel);
+        schedRow.Children.Add(SmallGlassBtn("Today", () => { scheduleDate = DateTime.Today; schedLabel.Text = "Due: Today"; }));
+        schedRow.Children.Add(SmallGlassBtn("Tomorrow", () => { scheduleDate = DateTime.Today.AddDays(1); schedLabel.Text = "Due: Tomorrow"; }));
+        schedRow.Children.Add(SmallGlassBtn("Cal Date", () => { scheduleDate = _state.SelectedCalendarDate; schedLabel.Text = $"Due: {scheduleDate:MMM d}"; }));
 
         input.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && !string.IsNullOrWhiteSpace(input.Text))
             {
-                _state.Tasks.Insert(0, _state.Repo.AddTask(input.Text));
+                _state.Tasks.Insert(0, _state.Repo.AddTask(input.Text, TaskPriority.Medium, scheduleDate));
                 input.Text = string.Empty;
-                Refresh();
+                _state.NotifyDataChanged();
             }
         };
 
         Refresh();
+        SubscribeData(sp, Refresh);
         sp.Children.Add(progText);
+        sp.Children.Add(viewRow);
         sp.Children.Add(input);
+        sp.Children.Add(schedRow);
         sp.Children.Add(listPanel);
         return sp;
     }

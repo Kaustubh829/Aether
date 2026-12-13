@@ -17,34 +17,103 @@ public sealed partial class WidgetHostFactory
 {
     private UIElement BuildCalendarWidget()
     {
-        var grid = new UniformGrid { Columns = 7 };
-        var today = DateTime.Today;
-        string[] days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-        foreach (var d in days)
-        {
-            grid.Children.Add(new TextBlock { Text = d, FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), HorizontalAlignment = HorizontalAlignment.Center });
-        }
-
-        var first = new DateTime(today.Year, today.Month, 1);
-        for (int i = 0; i < (int)first.DayOfWeek; i++) grid.Children.Add(new Border());
-
-        int total = DateTime.DaysInMonth(today.Year, today.Month);
-        for (int day = 1; day <= total; day++)
-        {
-            bool isToday = day == today.Day;
-            var cell = new Border
-            {
-                CornerRadius = new CornerRadius(6),
-                Background = isToday ? (Brush)Application.Current.FindResource("AccentBrush") : Brushes.Transparent,
-                Margin = new Thickness(1)
-            };
-            cell.Child = new TextBlock { Text = day.ToString(), FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
-            grid.Children.Add(cell);
-        }
-
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = today.ToString("MMMM yyyy", CultureInfo.InvariantCulture), FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), Margin = new Thickness(0, 0, 0, 6) });
+        DateTime displayMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        var monthTitle = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), VerticalAlignment = VerticalAlignment.Center };
+        var navStack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var grid = new UniformGrid { Columns = 7, Margin = new Thickness(0, 0, 0, 6) };
+        var dayTasksPanel = new StackPanel();
+        var quickTaskBox = new TextBox { Style = (Style)Application.Current.FindResource("GlassTextBoxStyle"), ToolTip = "Add task on selected date + Enter", Margin = new Thickness(0, 4, 0, 0) };
+
+        void Render()
+        {
+            monthTitle.Text = displayMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+            grid.Children.Clear();
+            string[] days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+            foreach (var d in days)
+            {
+                grid.Children.Add(new TextBlock { Text = d, FontSize = 10, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), HorizontalAlignment = HorizontalAlignment.Center });
+            }
+
+            for (int i = 0; i < (int)displayMonth.DayOfWeek; i++) grid.Children.Add(new Border());
+
+            int total = DateTime.DaysInMonth(displayMonth.Year, displayMonth.Month);
+            for (int day = 1; day <= total; day++)
+            {
+                var date = new DateTime(displayMonth.Year, displayMonth.Month, day);
+                bool isToday = date == DateTime.Today;
+                bool isSelected = date == _state.SelectedCalendarDate.Date;
+
+                var dayTasks = _state.Tasks.Where(t => t.DueDate?.Date == date).ToList();
+                bool hasPending = dayTasks.Any(t => !t.IsCompleted);
+                bool hasDone = dayTasks.Any(t => t.IsCompleted);
+
+                var cell = new Border
+                {
+                    CornerRadius = new CornerRadius(6),
+                    Background = isSelected ? (Brush)Application.Current.FindResource("AccentBrush")
+                        : isToday ? new SolidColorBrush(Color.FromArgb(60, 56, 189, 248))
+                        : Brushes.Transparent,
+                    Cursor = Cursors.Hand,
+                    Margin = new Thickness(1),
+                    Padding = new Thickness(1)
+                };
+                var cellStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                cellStack.Children.Add(new TextBlock { Text = day.ToString(), FontSize = 10.5, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+                if (hasPending || hasDone)
+                {
+                    cellStack.Children.Add(new Border
+                    {
+                        Width = 4, Height = 4, CornerRadius = new CornerRadius(2),
+                        Background = hasPending ? (date < DateTime.Today ? Brushes.OrangeRed : Brushes.SkyBlue) : Brushes.LightGreen,
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    });
+                }
+                cell.Child = cellStack;
+                cell.MouseLeftButtonUp += (_, _) => { _state.SelectedCalendarDate = date; Render(); };
+                grid.Children.Add(cell);
+            }
+
+            dayTasksPanel.Children.Clear();
+            var selected = _state.SelectedCalendarDate.Date;
+            dayTasksPanel.Children.Add(new TextBlock { Text = $"Tasks for {selected:MMM d}:", FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), Margin = new Thickness(0, 0, 0, 3) });
+            var matching = _state.Tasks.Where(t => t.DueDate?.Date == selected).Take(3).ToList();
+            if (matching.Count == 0)
+            {
+                dayTasksPanel.Children.Add(new TextBlock { Text = "No tasks scheduled.", FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139)) });
+            }
+            else
+            {
+                foreach (var t in matching)
+                {
+                    dayTasksPanel.Children.Add(new TextBlock { Text = $"{(t.IsCompleted ? "●" : "○")} {t.Title}", FontSize = 11.5, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+                }
+            }
+        }
+
+        navStack.Children.Add(SmallGlassBtn("◀", () => { displayMonth = displayMonth.AddMonths(-1); Render(); }));
+        navStack.Children.Add(SmallGlassBtn("▶", () => { displayMonth = displayMonth.AddMonths(1); Render(); }));
+        header.Children.Add(monthTitle);
+        header.Children.Add(navStack);
+
+        quickTaskBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && !string.IsNullOrWhiteSpace(quickTaskBox.Text))
+            {
+                _state.Tasks.Insert(0, _state.Repo.AddTask(quickTaskBox.Text, TaskPriority.Medium, _state.SelectedCalendarDate));
+                quickTaskBox.Text = string.Empty;
+                _state.NotifyDataChanged();
+            }
+        };
+
+        Render();
+        SubscribeData(sp, Render);
+        sp.Children.Add(header);
         sp.Children.Add(grid);
+        sp.Children.Add(dayTasksPanel);
+        sp.Children.Add(quickTaskBox);
         return sp;
     }
 

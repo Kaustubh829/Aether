@@ -172,6 +172,16 @@ public sealed class ProductivityRepository
         cmd.ExecuteNonQuery();
     }
 
+    public void UpdateTaskDueDate(long id, DateTime? dueDate)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Tasks SET DueDate = $due WHERE Id = $id;";
+        cmd.Parameters.AddWithValue("$due", (object?)dueDate?.ToString("O") ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     public void DeleteTask(long id)
     {
         using var conn = OpenConnection();
