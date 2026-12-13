@@ -2,6 +2,16 @@
 
 All notable changes to **Aether** will be documented in this file.
 
+## [0.3.0] - 2026-12-14
+
+### Added & Improved
+- **Official Crimson Glass Branding**: Sculpted obsidian-glass `A` logo (`#10090E`, `#550C24`, `#B80F35`, `#FF385C`, `#FFD6DC`) with internal flowing energy, rotating halo, Windows `.ico`/`.png` assets, and cold-launch animated startup experience (`StartupSplashLayer`).
+- **Compact Left-Side Settings & Live Previews**: Redesigned Settings as a ~30%-width left-side sliding glass panel keeping the dashboard visible, with Apply/Cancel snapshots, removed the dedicated Keyboard Shortcuts category in favor of universal `Ctrl + Alt + Space`, and added live visual previews for Appearance, Themes, Background, all 15 Media Progress Bars, Animations, Reminders, and Startup.
+- **Compact Wellness & Full Overview Customization**: Reduced Hydration & Medicine tiles to compact `Small` size, added `Move to Page`, `Restore 20 Defaults`, and `Clear Page` (allowing a completely custom or empty Overview).
+- **Integrated Task Planner & Calendar**: Future-dated task scheduling, `Today` / `Upcoming` / `Overdue` / `All` views, calendar month navigation with task indicators, and click-a-date task creation/sync.
+- **Smart Interactive Reminders & Notification Bell**: Floating `FloatingReminderWindow` over active apps (with `Mark Done`, `Snooze`, `Tomorrow`, and optional follow-up prompt after dismissal) + header `🔔` Notification Center.
+- **Further Performance**: Debounced Settings SQLite writes (`SaveSettingsDebounced`), `1/4`-res off-thread backdrop capture with interaction priority yield during active scrolling.
+
 ## [0.2.0] - 2026-12-14
 
 ### Performance
