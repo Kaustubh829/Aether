@@ -1,0 +1,77 @@
+<UserControl
+    x:Class="PrismOverlay.App.Controls.TaskItemRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid
+        x:Name="RowRoot"
+        Margin="0,0,0,8"
+        Background="Transparent"
+        MouseEnter="RowRoot_MouseEnter"
+        MouseLeave="RowRoot_MouseLeave">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Circular Completion Checkbox -->
+        <Grid
+            Grid.Column="0"
+            Width="22"
+            Height="22"
+            Margin="0,0,12,0"
+            Cursor="Hand"
+            MouseLeftButtonUp="Circle_Click">
+            <Ellipse
+                x:Name="CircleOutline"
+                Stroke="#AAFFFFFF"
+                StrokeThickness="1.8"
+                Fill="Transparent" />
+            <Ellipse
+                x:Name="CircleFill"
+                Fill="{DynamicResource AccentBrush}"
+                Opacity="0"
+                RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform x:Name="FillScale" ScaleX="0.2" ScaleY="0.2" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Path
+                x:Name="CheckmarkPath"
+                Data="M 5.5,11.2 L 9.5,15.0 L 16.5,7.2"
+                Stroke="#FFFFFF"
+                StrokeThickness="2.2"
+                StrokeStartLineCap="Round"
+                StrokeEndLineCap="Round"
+                StrokeLineJoin="Round"
+                Opacity="0" />
+        </Grid>
+
+        <!-- Task Title with Left-to-Right Animated Strikethrough -->
+        <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left">
+            <TextBlock
+                x:Name="TitleText"
+                FontSize="13.5"
+                Foreground="#F8FAFC"
+                TextTrimming="CharacterEllipsis" />
+            <Border
+                x:Name="StrikeLine"
+                Height="1.6"
+                Background="#CCFFFFFF"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Left"
+                Width="0" />
+        </Grid>
+
+        <!-- Hover-revealed Delete button -->
+        <Button
+            x:Name="DeleteBtn"
+            Grid.Column="2"
+            Content="✕"
+            Opacity="0"
+            Padding="6,2"
+            FontSize="11"
+            Style="{StaticResource GlassButtonStyle}"
+            Click="Delete_Click" />
+    </Grid>
+</UserControl>

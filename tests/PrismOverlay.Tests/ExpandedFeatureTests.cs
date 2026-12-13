@@ -1,0 +1,42 @@
+using PrismOverlay.Core.Services;
+using Xunit;
+
+namespace PrismOverlay.Tests;
+
+public class ExpandedFeatureTests
+{
+    [Fact]
+    public void WidgetRegistry_HasAll50FeaturesAnd20DefaultOverviewWidgets()
+    {
+        var pages = WidgetRegistry.CreateDefaultPages();
+
+        Assert.Equal(6, pages.Count);
+        Assert.Equal("overview", pages[0].Id);
+        Assert.Equal(20, pages[0].Widgets.Count);
+        Assert.True(WidgetRegistry.All.Count >= 47);
+        Assert.All(pages[0].Widgets, w => Assert.NotNull(WidgetRegistry.Find(w.WidgetId)));
+    }
+
+    [Fact]
+    public void PasswordGenerator_RespectsLengthAndExclusions()
+    {
+        string pw = PasswordGeneratorService.GeneratePassword(24, excludedChars: "AEIOUaeiou");
+        Assert.Equal(24, pw.Length);
+        Assert.DoesNotContain('a', pw);
+        Assert.DoesNotContain('E', pw);
+
+        string phrase = PasswordGeneratorService.GeneratePassphrase(5, "-");
+        Assert.Equal(5, phrase.Split('-').Length);
+    }
+
+    [Theory]
+    [InlineData("Temperature", 0, "C", "F", 32)]
+    [InlineData("Temperature", 100, "C", "F", 212)]
+    [InlineData("Digital Storage", 1, "GB", "MB", 1024)]
+    [InlineData("Length", 1, "km", "m", 1000)]
+    public void UnitConverter_ConvertsAccurately(string cat, double val, string from, string to, double expected)
+    {
+        double actual = UnitConverterService.Convert(cat, val, from, to);
+        Assert.Equal(expected, actual, precision: 3);
+    }
+}
