@@ -26,6 +26,8 @@ public sealed record MediaSnapshot(
 public sealed class WindowsMediaService
 {
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
+    private string? _cachedArtKey;
+    private BitmapImage? _cachedArtBitmap;
 
     public async Task<MediaSnapshot> GetCurrentMediaAsync()
     {
@@ -61,8 +63,13 @@ public sealed class WindowsMediaService
             if (position < TimeSpan.Zero) position = TimeSpan.Zero;
             if (duration > TimeSpan.Zero && position > duration) position = duration;
 
+            string artKey = $"{props.Title}|{props.Artist}|{props.AlbumTitle}";
             BitmapImage? thumbImage = null;
-            if (props.Thumbnail is not null)
+            if (artKey == _cachedArtKey && _cachedArtBitmap is not null)
+            {
+                thumbImage = _cachedArtBitmap;
+            }
+            else if (props.Thumbnail is not null)
             {
                 try
                 {
@@ -78,6 +85,8 @@ public sealed class WindowsMediaService
                     bmp.EndInit();
                     bmp.Freeze();
                     thumbImage = bmp;
+                    _cachedArtKey = artKey;
+                    _cachedArtBitmap = bmp;
                 }
                 catch
                 {

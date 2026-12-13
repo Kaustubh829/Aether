@@ -16,18 +16,13 @@
         <GradientStop Color="#4438BDF8" Offset="1.0" />
     </LinearGradientBrush>
 
-    <!-- Spatial Glass Tile Style -->
+    <!-- Spatial Glass Tile Style (GPU-composited border highlight, zero per-frame DropShadowEffect lag) -->
     <Style x:Key="GlassTileStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource TileBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Padding" Value="18" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.32" Color="#000000" />
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- Spatial Glass Pill Button -->
@@ -115,11 +110,7 @@
                                                 Height="16"
                                                 Fill="#FFFFFF"
                                                 Stroke="{DynamicResource AccentBrush}"
-                                                StrokeThickness="2">
-                                                <Ellipse.Effect>
-                                                    <DropShadowEffect BlurRadius="8" ShadowDepth="0" Opacity="0.6" Color="#38BDF8" />
-                                                </Ellipse.Effect>
-                                            </Ellipse>
+                                                StrokeThickness="2" />
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
