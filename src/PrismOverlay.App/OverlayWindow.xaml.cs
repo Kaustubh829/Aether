@@ -371,6 +371,7 @@ public partial class OverlayWindow : Window
         {
             _targetScrollOffset = PageScroller.VerticalOffset;
             _scrollAnimating = true;
+            _backdropService.SetInteractionPriority(true);
             CompositionTarget.Rendering += OnSmoothScrollFrame;
         }
 
@@ -386,6 +387,7 @@ public partial class OverlayWindow : Window
         {
             PageScroller.ScrollToVerticalOffset(_targetScrollOffset);
             _scrollAnimating = false;
+            _backdropService.SetInteractionPriority(false);
             CompositionTarget.Rendering -= OnSmoothScrollFrame;
             return;
         }

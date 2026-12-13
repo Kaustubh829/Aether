@@ -129,10 +129,10 @@ public partial class SettingsCenterView : UserControl
                 };
                 ContentPanel.Children.Add(preview);
 
-                AddSlider("Glass Opacity", s.GlassOpacity * 100, 5, 60, v => { s.GlassOpacity = v / 100.0; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Corner Radius", s.CornerRadius, 4, 34, v => { s.CornerRadius = v; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Tile Spacing", s.TileSpacing, 4, 28, v => { s.TileSpacing = v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Outer Margin", s.OuterMargin, 8, 48, v => { s.OuterMargin = v; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Glass Opacity", s.GlassOpacity * 100, 5, 60, v => { s.GlassOpacity = v / 100.0; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Corner Radius", s.CornerRadius, 4, 34, v => { s.CornerRadius = v; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Tile Spacing", s.TileSpacing, 4, 28, v => { s.TileSpacing = v; _state.Config.SaveSettingsDebounced(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Outer Margin", s.OuterMargin, 8, 48, v => { s.OuterMargin = v; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
                 AddAccentRow("Primary Accent", ["#38BDF8", "#A855F7", "#10B981", "#F43F5E", "#F59E0B"], hex =>
                 {
                     s.PrimaryAccentHex = hex;
@@ -216,10 +216,10 @@ public partial class SettingsCenterView : UserControl
                     bgWrap.Children.Add(btn);
                 }
                 ContentPanel.Children.Add(bgWrap);
-                AddSlider("Live Blur Radius", s.LiveBlurIntensity * 100, 0, 100, v => { s.LiveBlurIntensity = v / 100.0; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Background Dimming", s.BackgroundDimming * 100, 0, 85, v => { s.BackgroundDimming = v / 100.0; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Tint Opacity", s.TintOpacity * 100, 0, 90, v => { s.TintOpacity = v / 100.0; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
-                AddSlider("Hybrid Image Opacity", s.HybridImageOpacity * 100, 5, 90, v => { s.HybridImageOpacity = v / 100.0; _state.Config.SaveSettings(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Live Blur Radius", s.LiveBlurIntensity * 100, 0, 100, v => { s.LiveBlurIntensity = v / 100.0; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Background Dimming", s.BackgroundDimming * 100, 0, 85, v => { s.BackgroundDimming = v / 100.0; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Tint Opacity", s.TintOpacity * 100, 0, 90, v => { s.TintOpacity = v / 100.0; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Hybrid Image Opacity", s.HybridImageOpacity * 100, 5, 90, v => { s.HybridImageOpacity = v / 100.0; _state.Config.SaveSettingsDebounced(); AppearanceChanged?.Invoke(this, EventArgs.Empty); });
                 AddActionButton("Select Custom Background Image...", () =>
                 {
                     var dlg = new OpenFileDialog { Filter = "Images|*.jpg;*.jpeg;*.png;*.webp;*.bmp" };
