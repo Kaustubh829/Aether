@@ -1,0 +1,75 @@
+name: Release Aether (Windows x64)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Extract version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $v = $tag.TrimStart('v')
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build, Test & Package Release Artifacts
+        shell: pwsh
+        run: ./packaging/build-release.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Publish GitHub Pre-Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Aether ${{ github.ref_name }} — Public Preview"
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            ## Aether ${{ github.ref_name }} — Public Preview
+
+            A local-first, native Windows 11 spatial productivity dashboard, media controller, system control center, and customizable widget overlay.
+
+            ### Downloads
+            - **Installer (`Aether-Setup-x64.exe`)**: Per-user Windows 11 x64 installer (no admin required), Start Menu shortcut, optional Desktop shortcut, optional silent Windows startup, and clean uninstaller.
+            - **Portable (`Aether-Portable-x64.zip`)**: Self-contained archive — extract and run `Aether.exe` with zero prerequisites.
+            - **Checksums (`SHA256SUMS.txt`)**: SHA-256 verification hashes for both packages.
+
+            ### Important Security Notice (Unsigned Binaries)
+            `Aether.exe` and `Aether-Setup-x64.exe` are currently **not digitally signed** with a commercial code-signing certificate. Windows SmartScreen may display an *"Unknown publisher"* warning when launching for the first time. Verify the file checksums against `SHA256SUMS.txt` before running.
+
+            ### Currently Implemented Features
+            - Real-time live blurred Windows background (`WDA_EXCLUDEFROMCAPTURE` + GPU Gaussian blur) with adjustable blur radius, dimming, and tint
+            - 6 dashboard pages (`Overview` with 20 default widgets, `Productivity`, `Media & Audio`, `System Controls`, `Personal Space`, `Utilities`)
+            - Widget Library (`+ Add Widgets`), `Edit Layout` mode, and detachable Floating Widget Windows
+            - 4 switchable themes (`LiquidGlass`, `FluentAcrylic`, `MinimalFrosted`, `Futuristic`) & custom background modes
+            - Windows SMTC Media Player with 15 animated progress bar styles + WASAPI loopback FFT audio visualizer
+            - Real Core Audio master volume, per-app session mixer, audio output enumeration, CPU/RAM/Battery/Network/Storage/WMI Brightness monitoring
+            - Local SQLite persistence for tasks, notes, water intake, habits, journal, expenses, goals, countdowns, and reminders
+
+            ### Known Performance & Platform Limitations
+            - Scrolling and rapid interactions on the 20-widget Overview page currently exhibit lag due to per-tile `DropShadowEffect` passes, UI-thread capture calls, and visible scrollbars (targeted for immediate optimization in `v0.2.0`).
+            - DRM-protected video streams are blacked out by Windows DWM during capture.
+            - Hardware brightness via WMI and ACPI thermal zones depend on display/firmware support.
+          files: |
+            dist/release/Aether-Setup-x64.exe
+            dist/release/Aether-Portable-x64.zip
+            dist/release/SHA256SUMS.txt
