@@ -282,7 +282,16 @@ public partial class OverlayWindow : Window
         OverlayContent.Margin = new Thickness(s.OuterMargin, Math.Max(12, s.OuterMargin - 4), s.OuterMargin, Math.Max(12, s.OuterMargin - 6));
         DockBar.Visibility = s.ShowDock ? Visibility.Visible : Visibility.Collapsed;
 
-        // 3. 6-Mode Background System
+        // 3. 6-Mode Background System & Performance Profile
+        int targetBackdropFps = s.PerformanceMode switch
+        {
+            PerformanceMode.UltraLightweight => 12,
+            PerformanceMode.HighPerformance => 16,
+            PerformanceMode.UltraVisual => 28,
+            _ => 22
+        };
+        _backdropService.SetTargetFps(targetBackdropFps);
+
         _appearanceConfig.BlurIntensity = s.LiveBlurIntensity;
         _appearanceConfig.DimmingOpacity = s.BackgroundDimming;
         _appearanceConfig.TintColorHex = s.TintColorHex;
@@ -386,10 +395,17 @@ public partial class OverlayWindow : Window
 
     private string BuildDiagnosticsSummary(MonitorInfoModel? monitor = null)
     {
+        var snap = _perfDiag.GetSnapshot();
+        var activePage = _state.Config.Pages.FirstOrDefault(p => p.Id == _activePageId);
+        int activeCount = activePage?.Widgets.Count(w => w.IsVisible) ?? 0;
         return $"Backdrop: {_backdropService.StatusMessage}\n" +
                $"Global Hotkey: {_hotkeyService?.ActiveShortcutLabel ?? "Unregistered"} {(_hotkeyService?.ConflictMessage is not null ? $"({_hotkeyService.ConflictMessage})" : "")}\n" +
-               $"Startup Registration: {(_startupService.IsStartupEnabled() ? "Enabled (HKCU\\...\\Run)" : "Disabled")}\n" +
-               $"Active Monitor: {monitor?.DisplayLabel ?? "Primary"}";
+               $"Startup Registration: {(_startupService.IsStartupEnabled() ? "Enabled (HKCU\\...\\Run\\Aether)" : "Disabled")}\n" +
+               $"Active Monitor: {monitor?.DisplayLabel ?? "Primary"}\n" +
+               $"Performance Profile: {_state.Config.Settings.PerformanceMode}\n" +
+               $"Live Frame Pacing: {snap.CurrentFps} FPS (Avg {snap.AverageFrameMs} ms | P95 {snap.P95FrameMs} ms)\n" +
+               $"Process CPU: {snap.ProcessCpuPercent}% | Memory: {snap.MemoryMb} MB | GC: {snap.Gen0Collections}/{snap.Gen1Collections}/{snap.Gen2Collections}\n" +
+               $"Active Widgets on Page: {activeCount}";
     }
 
     // --- HEADER & COMMANDS ---

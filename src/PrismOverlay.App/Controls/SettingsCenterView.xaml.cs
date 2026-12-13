@@ -285,12 +285,88 @@ public partial class SettingsCenterView : UserControl
             case "navigation":
                 AddToggle("Two-Finger Horizontal Touchpad Swipe", s.TwoFingerSwipeEnabled, v => { s.TwoFingerSwipeEnabled = v; _state.Config.SaveSettings(); });
                 AddToggle("Natural Swipe Direction", s.NaturalSwipeDirection, v => { s.NaturalSwipeDirection = v; _state.Config.SaveSettings(); });
+                AddToggle("Smooth Inertial Vertical Scrolling", s.SmoothInertialScroll, v => { s.SmoothInertialScroll = v; _state.Config.SaveSettings(); });
+                ContentPanel.Children.Add(new TextBlock { Text = "Scrollbar Visibility:", FontSize = 12, Foreground = Brushes.White, Margin = new Thickness(0, 6, 0, 6) });
+                var sbWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+                foreach (ScrollbarVisibilityMode sm in Enum.GetValues<ScrollbarVisibilityMode>())
+                {
+                    var btn = new Button
+                    {
+                        Content = sm.ToString(),
+                        Style = s.ScrollbarMode == sm
+                            ? (Style)Application.Current.FindResource("AccentPillButtonStyle")
+                            : (Style)Application.Current.FindResource("GlassButtonStyle"),
+                        Margin = new Thickness(0, 0, 6, 6)
+                    };
+                    btn.Click += (_, _) =>
+                    {
+                        s.ScrollbarMode = sm;
+                        _state.Config.SaveSettings();
+                        AppearanceChanged?.Invoke(this, EventArgs.Empty);
+                        RenderCategory("navigation");
+                    };
+                    sbWrap.Children.Add(btn);
+                }
+                ContentPanel.Children.Add(sbWrap);
                 break;
 
             case "productivity":
                 AddSlider("Pomodoro Focus Minutes", s.PomodoroMinutes, 5, 90, v => { s.PomodoroMinutes = (int)v; _state.Config.SaveSettings(); });
-                AddSlider("Daily Water Goal (Glasses)", s.DailyWaterGoalGlasses, 2, 20, v => { s.DailyWaterGoalGlasses = (int)v; _state.Config.SaveSettings(); });
                 AddToggle("Show Completed Tasks", s.ShowCompletedTasks, v => { s.ShowCompletedTasks = v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+
+                ContentPanel.Children.Add(new TextBlock { Text = "HYDRATION TRACKER SETTINGS", FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), Margin = new Thickness(0, 8, 0, 8) });
+                AddSlider("Daily Hydration Goal (ml)", s.Hydration.DailyGoalMl, 500, 5000, v => { s.Hydration.DailyGoalMl = (int)v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Glass Capacity (ml)", s.Hydration.GlassCapacityMl, 100, 600, v => { s.Hydration.GlassCapacityMl = (int)v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Sip Size (ml)", s.Hydration.SipSizeMl, 10, 100, v => { s.Hydration.SipSizeMl = (int)v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddSlider("Bottle Capacity (ml)", s.Hydration.BottleCapacityMl, 250, 1500, v => { s.Hydration.BottleCapacityMl = (int)v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddToggle("Water Bubble Effects", s.Hydration.BubbleEffects, v => { s.Hydration.BubbleEffects = v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+
+                ContentPanel.Children.Add(new TextBlock { Text = "MEDICINE REMINDER SETTINGS", FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(125, 211, 252)), Margin = new Thickness(0, 10, 0, 8) });
+                AddToggle("Enable Medicine Reminders", s.Medicine.Enabled, v => { s.Medicine.Enabled = v; _state.Config.SaveSettings(); });
+                AddToggle("Show Dosage Info", s.Medicine.ShowDosage, v => { s.Medicine.ShowDosage = v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddToggle("Hide Taken Medicines", s.Medicine.HideTakenMedicines, v => { s.Medicine.HideTakenMedicines = v; _state.Config.SaveSettings(); LayoutChanged?.Invoke(this, EventArgs.Empty); });
+                AddActionButton("Export Medicine History (CSV)...", () =>
+                {
+                    var dlg = new SaveFileDialog { Filter = "CSV|*.csv", FileName = "aether_medicine_history.csv" };
+                    if (dlg.ShowDialog() == true) _state.WellnessRepo.ExportMedicineHistoryCsv(dlg.FileName);
+                });
+                AddActionButton("Clear Medicine History", () =>
+                {
+                    if (MessageBox.Show("Clear all logged medicine intake history?", "Confirm", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                    {
+                        _state.WellnessRepo.ClearMedicineHistory();
+                        _state.TodayMedicineLogs.Clear();
+                        LayoutChanged?.Invoke(this, EventArgs.Empty);
+                    }
+                });
+                break;
+
+            case "performance":
+                ContentPanel.Children.Add(new TextBlock { Text = "Performance Profile:", FontSize = 12, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 8) });
+                var perfWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+                foreach (PerformanceMode pm in Enum.GetValues<PerformanceMode>())
+                {
+                    var btn = new Button
+                    {
+                        Content = pm.ToString(),
+                        Style = s.PerformanceMode == pm
+                            ? (Style)Application.Current.FindResource("AccentPillButtonStyle")
+                            : (Style)Application.Current.FindResource("GlassButtonStyle"),
+                        Margin = new Thickness(0, 0, 6, 6)
+                    };
+                    btn.Click += (_, _) =>
+                    {
+                        s.PerformanceMode = pm;
+                        if (pm == PerformanceMode.UltraLightweight) s.AnimationsEnabled = false;
+                        else if (pm == PerformanceMode.Balanced) s.AnimationsEnabled = true;
+                        _state.Config.SaveSettings();
+                        AppearanceChanged?.Invoke(this, EventArgs.Empty);
+                        RenderCategory("performance");
+                    };
+                    perfWrap.Children.Add(btn);
+                }
+                ContentPanel.Children.Add(perfWrap);
+                AddToggle("Automatic Adaptive Optimization", s.AdaptiveOptimizationEnabled, v => { s.AdaptiveOptimizationEnabled = v; _state.Config.SaveSettings(); });
                 break;
 
             case "backup":
