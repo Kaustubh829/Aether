@@ -35,7 +35,9 @@ public enum MediaProgressBarStyle
 
 public enum AnimationPreset { Minimal, Balanced, Fluid, Expressive, Cinematic, Futuristic }
 
-public enum PerformanceMode { HighQuality, Balanced, BatterySaver, Custom }
+public enum PerformanceMode { UltraLightweight, Balanced, HighPerformance, UltraVisual, Custom }
+
+public enum ScrollbarVisibilityMode { Hidden, ThinFloating, AutoWhileScrolling, VisibleAccessible }
 
 public sealed class ProgressBarSettings
 {
@@ -111,10 +113,13 @@ public sealed class AppSettingsModel
     public bool CelebrationEffectsEnabled { get; set; } = true;
     public bool ReducedMotion { get; set; } = false;
 
-    // Navigation & Touchpad
+    // Navigation & Touchpad & Scrolling
     public bool TwoFingerSwipeEnabled { get; set; } = true;
     public double SwipeSensitivity { get; set; } = 1.0;
     public bool NaturalSwipeDirection { get; set; } = true;
+    public ScrollbarVisibilityMode ScrollbarMode { get; set; } = ScrollbarVisibilityMode.Hidden;
+    public bool SmoothInertialScroll { get; set; } = true;
+    public double ScrollSensitivity { get; set; } = 1.0;
     public bool ShowHeader { get; set; } = true;
     public bool ShowDock { get; set; } = true;
 
@@ -144,12 +149,17 @@ public sealed class AppSettingsModel
     public bool UseFahrenheit { get; set; } = false;
     public string CurrencySymbol { get; set; } = "$";
 
+    // Wellness (Hydration & Medicine Reminders)
+    public HydrationSettings Hydration { get; set; } = new();
+    public MedicineReminderSettings Medicine { get; set; } = new();
+
     // Privacy & Performance
     public bool ClipboardMonitoringEnabled { get; set; } = true;
     public bool ClipboardPersistenceEnabled { get; set; } = false;
     public int ClipboardMaxItems { get; set; } = 30;
     public bool ScreenTimeMonitoringEnabled { get; set; } = false; // Explicitly opt-in
     public PerformanceMode PerformanceMode { get; set; } = PerformanceMode.Balanced;
+    public bool AdaptiveOptimizationEnabled { get; set; } = true;
     public int MonitoringIntervalMs { get; set; } = 1000;
 }
 

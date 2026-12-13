@@ -20,6 +20,7 @@ public sealed class DashboardStateService : IDisposable
 
     public ProductivityRepository Repo { get; }
     public ExpandedDataRepository ExpandedRepo { get; }
+    public WellnessRepository WellnessRepo { get; }
     public ConfigurationService Config { get; }
     public CoreAudioService Audio { get; }
     public AudioSessionAndOutputService AudioMixer { get; }
@@ -40,6 +41,9 @@ public sealed class DashboardStateService : IDisposable
     public List<JournalEntryModel> Journal { get; private set; }
     public List<ExpenseEntryModel> Expenses { get; private set; }
     public List<DailyGoalModel> Goals { get; private set; }
+    public int TodayHydrationMl { get; set; }
+    public List<MedicineItemModel> Medicines { get; private set; }
+    public Dictionary<long, MedicineIntakeLog> TodayMedicineLogs { get; private set; }
     public List<string> ClipboardHistory { get; } = [];
     public List<string> FileShelf { get; } = [];
     public List<NotificationRecord> Notifications { get; } = [];
@@ -80,6 +84,7 @@ public sealed class DashboardStateService : IDisposable
     public DashboardStateService(
         ProductivityRepository repo,
         ExpandedDataRepository expandedRepo,
+        WellnessRepository wellnessRepo,
         ConfigurationService config,
         CoreAudioService audio,
         AudioSessionAndOutputService audioMixer,
@@ -91,6 +96,7 @@ public sealed class DashboardStateService : IDisposable
     {
         Repo = repo;
         ExpandedRepo = expandedRepo;
+        WellnessRepo = wellnessRepo;
         Config = config;
         Audio = audio;
         AudioMixer = audioMixer;
@@ -110,6 +116,9 @@ public sealed class DashboardStateService : IDisposable
         Journal = ExpandedRepo.GetJournalEntries();
         Expenses = ExpandedRepo.GetExpenses();
         Goals = ExpandedRepo.GetDailyGoals();
+        TodayHydrationMl = WellnessRepo.GetTodayTotalMl();
+        Medicines = WellnessRepo.GetMedicines();
+        TodayMedicineLogs = WellnessRepo.GetTodayMedicineLogs();
 
         Utilities.ClipboardTextCaptured += (_, text) =>
         {
@@ -230,8 +239,15 @@ public sealed class DashboardStateService : IDisposable
 
         if (IsOverlayVisible)
         {
-            LatestMetrics = SysMonitor.Sample();
-            LatestMedia = await Media.GetCurrentMediaAsync();
+            var metricsTask = Task.Run(() => SysMonitor.Sample());
+            var mediaTask = Media.GetCurrentMediaAsync();
+            await Task.WhenAll(metricsTask, mediaTask);
+            LatestMetrics = metricsTask.Result;
+            LatestMedia = mediaTask.Result;
+        }
+        else if (Visualizer.IsCapturing)
+        {
+            Visualizer.Stop();
         }
 
         TickUpdated?.Invoke(this, EventArgs.Empty);

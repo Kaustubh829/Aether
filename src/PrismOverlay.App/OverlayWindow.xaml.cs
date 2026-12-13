@@ -13,6 +13,7 @@ using PrismOverlay.Core.Models;
 using PrismOverlay.Platform.Composition;
 using PrismOverlay.Platform.GlobalHotkeys;
 using PrismOverlay.Platform.Interop;
+using PrismOverlay.Platform.Monitoring;
 using PrismOverlay.Platform.SystemTray;
 using PrismOverlay.Platform.WindowManagement;
 
@@ -26,8 +27,12 @@ public partial class OverlayWindow : Window
     private readonly LiveCaptureBackdropService _backdropService;
     private readonly IStartupService _startupService;
     private readonly DashboardStateService _state;
+    private readonly PerformanceDiagnosticsService _perfDiag;
     private readonly OverlayAppearanceConfig _appearanceConfig;
     private readonly Action _exitAction;
+
+    private double _targetScrollOffset;
+    private bool _scrollAnimating;
 
     private OverlayWindowHelper? _windowHelper;
     private WindowSubclassHelper? _subclassHelper;
@@ -48,6 +53,7 @@ public partial class OverlayWindow : Window
         LiveCaptureBackdropService backdropService,
         IStartupService startupService,
         DashboardStateService state,
+        PerformanceDiagnosticsService perfDiag,
         OverlayAppearanceConfig appearanceConfig,
         Action exitAction)
     {
@@ -55,6 +61,7 @@ public partial class OverlayWindow : Window
         _backdropService = backdropService;
         _startupService = startupService;
         _state = state;
+        _perfDiag = perfDiag;
         _appearanceConfig = appearanceConfig;
         _exitAction = exitAction;
 
@@ -155,6 +162,7 @@ public partial class OverlayWindow : Window
         _windowHelper.ShowOnMonitor(monitor);
         _isVisible = true;
         _state.IsOverlayVisible = true;
+        _perfDiag.StartFrameTracking();
 
         SettingsCenterOverlay.UpdateDiagnostics(BuildDiagnosticsSummary(monitor));
         UpdateHeaderClock();
@@ -170,6 +178,7 @@ public partial class OverlayWindow : Window
         {
             _isVisible = false;
             _state.IsOverlayVisible = false;
+            _perfDiag.StopFrameTracking();
             _backdropService.StopLiveCapture();
             _windowHelper.HideAndRestoreFocus();
         });
@@ -229,9 +238,14 @@ public partial class OverlayWindow : Window
     private void RebuildActivePage()
     {
         if (_widgetFactory is null) return;
+        _widgetFactory.DisposeActivePageSubscriptions();
         WidgetCanvas.Children.Clear();
 
         var page = _state.Config.Pages.FirstOrDefault(p => p.Id == _activePageId) ?? _state.Config.Pages.First();
+        if (page.Widgets.All(w => w.WidgetId != "audio_visualizer"))
+        {
+            _state.Visualizer.Stop();
+        }
         foreach (var inst in page.Widgets.Where(w => w.IsVisible))
         {
             WidgetCanvas.Children.Add(_widgetFactory.BuildWidgetCard(inst, page, _isEditMode));
@@ -268,7 +282,16 @@ public partial class OverlayWindow : Window
         OverlayContent.Margin = new Thickness(s.OuterMargin, Math.Max(12, s.OuterMargin - 4), s.OuterMargin, Math.Max(12, s.OuterMargin - 6));
         DockBar.Visibility = s.ShowDock ? Visibility.Visible : Visibility.Collapsed;
 
-        // 3. 6-Mode Background System
+        // 3. 6-Mode Background System & Performance Profile
+        int targetBackdropFps = s.PerformanceMode switch
+        {
+            PerformanceMode.UltraLightweight => 12,
+            PerformanceMode.HighPerformance => 16,
+            PerformanceMode.UltraVisual => 28,
+            _ => 22
+        };
+        _backdropService.SetTargetFps(targetBackdropFps);
+
         _appearanceConfig.BlurIntensity = s.LiveBlurIntensity;
         _appearanceConfig.DimmingOpacity = s.BackgroundDimming;
         _appearanceConfig.TintColorHex = s.TintColorHex;
@@ -321,14 +344,68 @@ public partial class OverlayWindow : Window
         DimmingLayer.Opacity = Math.Clamp(s.BackgroundDimming, 0.0, 0.90);
         TintLayer.Background = new SolidColorBrush(DesktopAcrylicBackdropService.ParseHexColor(s.TintColorHex, Color.FromRgb(15, 23, 42)));
         TintLayer.Opacity = Math.Clamp(s.TintOpacity, 0.0, 0.90);
+
+        PageScroller.VerticalScrollBarVisibility = s.ScrollbarMode switch
+        {
+            ScrollbarVisibilityMode.VisibleAccessible => ScrollBarVisibility.Visible,
+            ScrollbarVisibilityMode.AutoWhileScrolling => ScrollBarVisibility.Auto,
+            _ => ScrollBarVisibility.Hidden
+        };
+    }
+
+    private void PageScroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!_state.Config.Settings.SmoothInertialScroll) return;
+        if (e.OriginalSource is DependencyObject dep)
+        {
+            var cur = dep;
+            while (cur is not null && cur != PageScroller)
+            {
+                if (cur is Slider) return; // Don't hijack slider wheel
+                cur = VisualTreeHelper.GetParent(cur);
+            }
+        }
+
+        e.Handled = true;
+        if (!_scrollAnimating)
+        {
+            _targetScrollOffset = PageScroller.VerticalOffset;
+            _scrollAnimating = true;
+            CompositionTarget.Rendering += OnSmoothScrollFrame;
+        }
+
+        double step = -e.Delta * 0.65 * Math.Clamp(_state.Config.Settings.ScrollSensitivity, 0.3, 2.5);
+        _targetScrollOffset = Math.Clamp(_targetScrollOffset + step, 0, PageScroller.ScrollableHeight);
+    }
+
+    private void OnSmoothScrollFrame(object? sender, EventArgs e)
+    {
+        double current = PageScroller.VerticalOffset;
+        double diff = _targetScrollOffset - current;
+        if (Math.Abs(diff) < 0.75)
+        {
+            PageScroller.ScrollToVerticalOffset(_targetScrollOffset);
+            _scrollAnimating = false;
+            CompositionTarget.Rendering -= OnSmoothScrollFrame;
+            return;
+        }
+
+        PageScroller.ScrollToVerticalOffset(current + diff * 0.24);
     }
 
     private string BuildDiagnosticsSummary(MonitorInfoModel? monitor = null)
     {
+        var snap = _perfDiag.GetSnapshot();
+        var activePage = _state.Config.Pages.FirstOrDefault(p => p.Id == _activePageId);
+        int activeCount = activePage?.Widgets.Count(w => w.IsVisible) ?? 0;
         return $"Backdrop: {_backdropService.StatusMessage}\n" +
                $"Global Hotkey: {_hotkeyService?.ActiveShortcutLabel ?? "Unregistered"} {(_hotkeyService?.ConflictMessage is not null ? $"({_hotkeyService.ConflictMessage})" : "")}\n" +
-               $"Startup Registration: {(_startupService.IsStartupEnabled() ? "Enabled (HKCU\\...\\Run)" : "Disabled")}\n" +
-               $"Active Monitor: {monitor?.DisplayLabel ?? "Primary"}";
+               $"Startup Registration: {(_startupService.IsStartupEnabled() ? "Enabled (HKCU\\...\\Run\\Aether)" : "Disabled")}\n" +
+               $"Active Monitor: {monitor?.DisplayLabel ?? "Primary"}\n" +
+               $"Performance Profile: {_state.Config.Settings.PerformanceMode}\n" +
+               $"Live Frame Pacing: {snap.CurrentFps} FPS (Avg {snap.AverageFrameMs} ms | P95 {snap.P95FrameMs} ms)\n" +
+               $"Process CPU: {snap.ProcessCpuPercent}% | Memory: {snap.MemoryMb} MB | GC: {snap.Gen0Collections}/{snap.Gen1Collections}/{snap.Gen2Collections}\n" +
+               $"Active Widgets on Page: {activeCount}";
     }
 
     // --- HEADER & COMMANDS ---

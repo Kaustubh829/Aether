@@ -123,7 +123,7 @@ public sealed partial class WidgetHostFactory
             }
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         sp.Children.Add(list);
         sp.Children.Add(GlassBtn("+ 7-Day Target", () =>
         {
@@ -182,7 +182,7 @@ public sealed partial class WidgetHostFactory
             descTxt.Text = $"{w.City} • Humidity {w.Humidity}% • Wind {w.WindKmh:F0} km/h";
         }
         Render();
-        _state.DataChanged += (_, _) => sp.Dispatcher.InvokeAsync(Render);
+        SubscribeData(sp, Render);
 
         sp.Children.Add(tempTxt);
         sp.Children.Add(descTxt);
@@ -198,10 +198,10 @@ public sealed partial class WidgetHostFactory
         {
             int done = _state.Tasks.Count(t => t.IsCompleted);
             int total = _state.Tasks.Count;
-            txt.Text = $"✓ Tasks: {done}/{total}\n💧 Water: {_state.Water.TotalMl} ml / {_state.Water.GoalMl} ml\n⏱ Focus Sessions: {_state.PomoCompletedToday}\n✦ Habits Done Today: {_state.Habits.Count(h => h.CompletedToday)}/{_state.Habits.Count}";
+            txt.Text = $"✓ Tasks: {done}/{total}\n💧 Water: {_state.TodayHydrationMl} ml / {_state.Config.Settings.Hydration.DailyGoalMl} ml\n⏱ Focus Sessions: {_state.PomoCompletedToday}\n✦ Habits Done Today: {_state.Habits.Count(h => h.CompletedToday)}/{_state.Habits.Count}";
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         sp.Children.Add(txt);
         return sp;
     }
@@ -333,7 +333,7 @@ public sealed partial class WidgetHostFactory
         var gpuInfo = _state.Hardware.GetGpuAndThermalInfo();
         var gpuTxt = new TextBlock { Text = $"GPU: {gpuInfo.GpuName}", FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)), TextTrimming = TextTrimming.CharacterEllipsis };
 
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(() =>
+        SubscribeTick(sp, () =>
         {
             var m = _state.LatestMetrics;
             if (m is null) return;
@@ -349,7 +349,7 @@ public sealed partial class WidgetHostFactory
     private UIElement BuildBatteryWidget()
     {
         var txt = new TextBlock { FontSize = 13.5, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
-        _state.TickUpdated += (_, _) => txt.Dispatcher.InvokeAsync(() =>
+        SubscribeTick(txt, () =>
         {
             var m = _state.LatestMetrics;
             if (m is null) return;
@@ -385,7 +385,7 @@ public sealed partial class WidgetHostFactory
     private UIElement BuildNetworkWidget()
     {
         var txt = new TextBlock { FontSize = 12.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap };
-        _state.TickUpdated += (_, _) => txt.Dispatcher.InvokeAsync(() =>
+        SubscribeTick(txt, () =>
         {
             var m = _state.LatestMetrics;
             if (m is null) return;
@@ -455,7 +455,7 @@ public sealed partial class WidgetHostFactory
             txt.Text = $"New York: {ny:HH:mm}\nLondon: {lon:HH:mm}\nTokyo: {tok:HH:mm}";
         }
         Refresh();
-        _state.TickUpdated += (_, _) => txt.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(txt, Refresh);
         return txt;
     }
 
@@ -465,7 +465,7 @@ public sealed partial class WidgetHostFactory
         var txt = new TextBlock { FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 8) };
         void Refresh() => txt.Text = _state.StopwatchElapsed.ToString(@"hh\:mm\:ss");
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(AccentBtn("Start/Pause", () =>
         {
@@ -494,7 +494,7 @@ public sealed partial class WidgetHostFactory
             }
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         return sp;
     }
 
@@ -611,7 +611,7 @@ public sealed partial class WidgetHostFactory
             }
         }
         Refresh();
-        _state.DataChanged += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeData(sp, Refresh);
         return sp;
     }
 
@@ -649,7 +649,7 @@ public sealed partial class WidgetHostFactory
             txt.Text = top.Any() ? string.Join("\n", top) : "Tracking active foreground apps...";
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         sp.Children.Add(txt);
         return sp;
     }
@@ -742,7 +742,7 @@ public sealed partial class WidgetHostFactory
             }
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
         return sp;
     }
 

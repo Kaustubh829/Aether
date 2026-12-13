@@ -15,7 +15,8 @@ public static class WidgetRegistry
         new("media_player", 9, "Now Playing Media", "Live Windows SMTC player with 15 progress bar styles", WidgetCategory.MediaAndAudio, "♫", WidgetSize.Large, false, "Implemented"),
         new("calendar", 3, "Calendar", "Monthly/weekly/daily local calendar with task sync", WidgetCategory.PersonalAndPlanning, "📅", WidgetSize.Medium, false, "Implemented"),
         new("notes", 2, "Quick Notes", "Sticky glass notes with auto-save & pinning", WidgetCategory.Productivity, "📝", WidgetSize.Medium, true, "Implemented"),
-        new("water", 4, "Water Tracker", "Animated liquid hydration tracker with daily history", WidgetCategory.PersonalAndPlanning, "💧", WidgetSize.Small, false, "Implemented"),
+        new("water", 4, "Hydration Tracker", "Animated glass, sip/bottle/ml modes & cumulative gauge", WidgetCategory.PersonalAndPlanning, "💧", WidgetSize.Medium, false, "Implemented"),
+        new("medicine", 51, "Medicine Reminder", "Local medicine schedules, 3D capsule/tablet icons & intake log", WidgetCategory.PersonalAndPlanning, "💊", WidgetSize.Medium, false, "Implemented"),
         new("pomodoro", 5, "Pomodoro Timer", "Circular focus timer accurate even when hidden", WidgetCategory.Productivity, "⏱", WidgetSize.Medium, false, "Implemented"),
         new("master_volume", 10, "Master Volume", "Real Windows system volume & mute control", WidgetCategory.MediaAndAudio, "🔊", WidgetSize.Small, false, "Implemented"),
         new("app_mixer", 11, "App Volume Mixer", "Per-application Windows audio session mixer", WidgetCategory.MediaAndAudio, "🎚", WidgetSize.Medium, false, "Implemented"),
@@ -76,11 +77,12 @@ public static class WidgetRegistry
                 Icon = "◈",
                 Order = 0,
                 Widgets = CreateInstances(
+                    ("water", WidgetSize.Medium),
+                    ("medicine", WidgetSize.Medium),
                     ("tasks", WidgetSize.Large),
                     ("media_player", WidgetSize.Large),
                     ("calendar", WidgetSize.Medium),
                     ("notes", WidgetSize.Medium),
-                    ("water", WidgetSize.Small),
                     ("pomodoro", WidgetSize.Medium),
                     ("master_volume", WidgetSize.Small),
                     ("app_mixer", WidgetSize.Medium),
@@ -94,8 +96,7 @@ public static class WidgetRegistry
                     ("weather", WidgetSize.Medium),
                     ("app_launcher", WidgetSize.Medium),
                     ("quick_actions", WidgetSize.Small),
-                    ("activity_report", WidgetSize.Medium),
-                    ("reminders", WidgetSize.Medium))
+                    ("activity_report", WidgetSize.Medium))
             },
             new DashboardPageConfig
             {

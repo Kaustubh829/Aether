@@ -1,0 +1,56 @@
+<UserControl
+    x:Class="PrismOverlay.App.Controls.HydrationTrackerControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Mode Selector Pills -->
+        <WrapPanel x:Name="ModePillsPanel" Grid.Row="0" Margin="0,0,0,10" />
+
+        <!-- Center: Animated Glass + Cumulative Gauge -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="96" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Translucent Drinking Glass -->
+            <Grid Grid.Column="0" Height="110" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="GlassScale" ScaleX="1" ScaleY="1" />
+                </Grid.RenderTransform>
+                <Canvas x:Name="GlassCanvas" Width="76" Height="102" ClipToBounds="True" />
+                <Border
+                    x:Name="CompletedBadge"
+                    VerticalAlignment="Top"
+                    HorizontalAlignment="Right"
+                    Background="#3338BDF8"
+                    BorderBrush="#8838BDF8"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Padding="6,2">
+                    <TextBlock x:Name="CompletedGlassesText" Text="×0" FontSize="10.5" FontWeight="SemiBold" Foreground="#BAE6FD" />
+                </Border>
+            </Grid>
+
+            <!-- Cumulative Hydration Gauge + Stats -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock x:Name="TotalMlText" Text="0 / 2000 ml" FontSize="17" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                <TextBlock x:Name="RemainingText" Text="2000 ml remaining • 0%" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,8" />
+                <Grid x:Name="GaugeHost" Height="22" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Action Row -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal">
+            <Button x:Name="LogBtn" Content="+1 Glass (250 ml)" Style="{StaticResource AccentPillButtonStyle}" Click="LogBtn_Click" Margin="0,0,8,0" />
+            <Button Content="↩ Undo" Style="{StaticResource GlassButtonStyle}" Click="UndoBtn_Click" />
+        </StackPanel>
+    </Grid>
+</UserControl>

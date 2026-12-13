@@ -11,7 +11,8 @@ Status legend:
 | 1 | Daily Task Planner | 3 | Implemented (Needs Visual Check) | Circular checkboxes, animated checkmark & strikethrough, SQLite persisted |
 | 2 | Quick Notes | 3 | Implemented (Needs Visual Check) | Auto-saving notes in SQLite |
 | 3 | Calendar | 3 | Implemented (Needs Visual Check) | Month grid with today highlight |
-| 4 | Water Tracker | 3 | Implemented (Needs Visual Check) | `+1 Glass` / `-1`, ml & goal %, SQLite persisted |
+| 4 | Hydration Tracker (Glass/Sip/Bottle/ml + Gauge) | 3/v0.2 | Implemented (Needs Visual Check) | Unified ml SQLite log, animated glass & gauge |
+| 51 | Medicine Reminder | v0.2 | Implemented (Needs Visual Check) | Top-left beside Hydration; 3D icons, Take/Undo, CSV export |
 | 5 | Pomodoro Timer | 3 | Implemented (Needs Visual Check) | Circular SVG arc, timestamp-accurate when hidden |
 | 6 | Favourite Links | 3 | Implemented (Needs Visual Check) | Clickable browser shortcuts, SQLite seeded & persisted |
 | 7 | Countdowns | 3 | Pending | SQLite schema ready; UI tile next |

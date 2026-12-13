@@ -14,7 +14,7 @@ namespace PrismOverlay.Platform.Composition;
 
 /// <summary>
 /// Real-time GPU-accelerated live background blur using WDA_EXCLUDEFROMCAPTURE
-/// (excluding the overlay itself from capture) + live in-memory frame updates +
+/// (excluding the overlay itself from capture) + off-UI-thread GDI capture +
 /// WPF hardware-accelerated Gaussian BlurEffect.
 /// Zero screenshots are saved to disk; capture pauses completely when hidden.
 /// </summary>
@@ -23,9 +23,12 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
     private nint _hwnd;
     private Image? _targetImage;
     private BlurEffect? _blurEffect;
-    private DispatcherTimer? _captureTimer;
     private MonitorInfoModel? _currentMonitor;
     private OverlayAppearanceConfig _currentConfig = new();
+
+    private Thread? _captureThread;
+    private volatile bool _capturing;
+    private volatile int _frameIntervalMs = 45; // ~22 FPS smooth live background without starving UI
 
     private WriteableBitmap? _bitmap;
     private int _capWidth;
@@ -33,7 +36,9 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
     private nint _memDc;
     private nint _hBitmap;
     private byte[]? _pixelBuffer;
+    private readonly object _bufferLock = new();
     private bool _excludeSupported;
+    private int _pendingUpload;
 
     public BackdropStatus Status { get; private set; } = BackdropStatus.Uninitialized;
     public string StatusMessage { get; private set; } = "Initializing live blur...";
@@ -51,6 +56,12 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
             Radius = Math.Clamp(_currentConfig.BlurIntensity, 0.0, 1.0) * 55.0
         };
         _targetImage.Effect = _blurEffect;
+    }
+
+    public void SetTargetFps(int fps)
+    {
+        fps = Math.Clamp(fps, 8, 30);
+        _frameIntervalMs = 1000 / fps;
     }
 
     public bool Attach(object window, OverlayAppearanceConfig initialConfig)
@@ -72,31 +83,30 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
             return false;
         }
 
-        _captureTimer = new DispatcherTimer(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(33) // ~30 FPS live background
-        };
-        _captureTimer.Tick += (_, _) => CaptureFrame();
-
         SetStatus(
             BackdropStatus.ActiveDesktopAcrylic,
-            "Active: Real-time GPU live capture blur (WDA_EXCLUDEFROMCAPTURE).");
+            "Active: Off-thread GPU live capture blur (WDA_EXCLUDEFROMCAPTURE).");
         return true;
     }
 
     public void StartLiveCapture(MonitorInfoModel monitor)
     {
         _currentMonitor = monitor;
-        if (!_excludeSupported) return;
+        if (!_excludeSupported || _capturing) return;
 
-        // Capture one frame immediately before showing so there is zero flash
-        CaptureFrame();
-        _captureTimer?.Start();
+        _capturing = true;
+        _captureThread = new Thread(CaptureLoop)
+        {
+            IsBackground = true,
+            Priority = ThreadPriority.BelowNormal,
+            Name = "Aether-LiveBackdropCapture"
+        };
+        _captureThread.Start();
     }
 
     public void StopLiveCapture()
     {
-        _captureTimer?.Stop();
+        _capturing = false;
     }
 
     public void UpdateAppearance(OverlayAppearanceConfig config)
@@ -114,76 +124,118 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
         {
             SetStatus(
                 BackdropStatus.ActiveDesktopAcrylic,
-                "Active: Real-time GPU live capture blur (WDA_EXCLUDEFROMCAPTURE).");
+                "Active: Off-thread GPU live capture blur (WDA_EXCLUDEFROMCAPTURE).");
         }
     }
 
-    private void CaptureFrame()
+    private void CaptureLoop()
     {
-        if (!_excludeSupported || _targetImage is null || _currentMonitor is null) return;
-
-        // Half-resolution capture (e.g. 960x540 for 1920x1080) is 4x faster and ideal for Gaussian blur
-        int targetW = Math.Max(320, _currentMonitor.Width / 2);
-        int targetH = Math.Max(180, _currentMonitor.Height / 2);
-
-        EnsureBuffers(targetW, targetH);
-        if (_bitmap is null || _memDc == 0 || _hBitmap == 0 || _pixelBuffer is null) return;
-
-        nint screenDc = NativeMethods.GetDC(0);
-        if (screenDc == 0) return;
-
-        try
+        while (_capturing)
         {
-            nint oldObj = NativeMethods.SelectObject(_memDc, _hBitmap);
-            NativeMethods.SetStretchBltMode(_memDc, NativeMethods.COLORONCOLOR);
-            NativeMethods.StretchBlt(
-                _memDc, 0, 0, targetW, targetH,
-                screenDc, _currentMonitor.X, _currentMonitor.Y, _currentMonitor.Width, _currentMonitor.Height,
-                NativeMethods.SRCCOPY);
-            NativeMethods.SelectObject(_memDc, oldObj);
-
-            var bmi = new NativeMethods.BITMAPINFOHEADER
+            var mon = _currentMonitor;
+            if (mon is not null && _targetImage is not null)
             {
-                biSize = (uint)Marshal.SizeOf<NativeMethods.BITMAPINFOHEADER>(),
-                biWidth = targetW,
-                biHeight = -targetH, // top-down DIB
-                biPlanes = 1,
-                biBitCount = 32,
-                biCompression = 0 // BI_RGB
-            };
+                // 1/3 resolution (640x360 on 1080p) is 2.25x faster and identical under Gaussian blur
+                int targetW = Math.Max(320, mon.Width / 3);
+                int targetH = Math.Max(180, mon.Height / 3);
 
-            var handle = GCHandle.Alloc(_pixelBuffer, GCHandleType.Pinned);
+                CaptureFrameOffThread(mon, targetW, targetH);
+            }
+
+            Thread.Sleep(_frameIntervalMs);
+        }
+    }
+
+    private void CaptureFrameOffThread(MonitorInfoModel mon, int targetW, int targetH)
+    {
+        if (Interlocked.CompareExchange(ref _pendingUpload, 1, 0) != 0)
+        {
+            // Previous UI upload hasn't finished yet; skip frame instead of queueing UI work
+            return;
+        }
+
+        lock (_bufferLock)
+        {
+            EnsureGdiBuffers(targetW, targetH);
+            if (_memDc == 0 || _hBitmap == 0 || _pixelBuffer is null)
+            {
+                Interlocked.Exchange(ref _pendingUpload, 0);
+                return;
+            }
+
+            nint screenDc = NativeMethods.GetDC(0);
+            if (screenDc == 0)
+            {
+                Interlocked.Exchange(ref _pendingUpload, 0);
+                return;
+            }
+
             try
             {
-                NativeMethods.GetDIBits(_memDc, _hBitmap, 0, (uint)targetH, handle.AddrOfPinnedObject(), ref bmi, 0);
+                nint oldObj = NativeMethods.SelectObject(_memDc, _hBitmap);
+                NativeMethods.SetStretchBltMode(_memDc, NativeMethods.COLORONCOLOR);
+                NativeMethods.StretchBlt(
+                    _memDc, 0, 0, targetW, targetH,
+                    screenDc, mon.X, mon.Y, mon.Width, mon.Height,
+                    NativeMethods.SRCCOPY);
+                NativeMethods.SelectObject(_memDc, oldObj);
+
+                var bmi = new NativeMethods.BITMAPINFOHEADER
+                {
+                    biSize = (uint)Marshal.SizeOf<NativeMethods.BITMAPINFOHEADER>(),
+                    biWidth = targetW,
+                    biHeight = -targetH,
+                    biPlanes = 1,
+                    biBitCount = 32,
+                    biCompression = 0
+                };
+
+                var handle = GCHandle.Alloc(_pixelBuffer, GCHandleType.Pinned);
+                try
+                {
+                    NativeMethods.GetDIBits(_memDc, _hBitmap, 0, (uint)targetH, handle.AddrOfPinnedObject(), ref bmi, 0);
+                }
+                finally
+                {
+                    handle.Free();
+                }
             }
             finally
             {
-                handle.Free();
+                NativeMethods.ReleaseDC(0, screenDc);
             }
+        }
 
-            _bitmap.WritePixels(new Int32Rect(0, 0, targetW, targetH), _pixelBuffer, targetW * 4, 0);
-        }
-        finally
+        _targetImage?.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            NativeMethods.ReleaseDC(0, screenDc);
-        }
+            try
+            {
+                if (!_capturing || _targetImage is null) return;
+                lock (_bufferLock)
+                {
+                    if (_pixelBuffer is null) return;
+                    if (_bitmap is null || _bitmap.PixelWidth != targetW || _bitmap.PixelHeight != targetH)
+                    {
+                        _bitmap = new WriteableBitmap(targetW, targetH, 96, 96, PixelFormats.Bgr32, null);
+                        _targetImage.Source = _bitmap;
+                    }
+                    _bitmap.WritePixels(new Int32Rect(0, 0, targetW, targetH), _pixelBuffer, targetW * 4, 0);
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _pendingUpload, 0);
+            }
+        });
     }
 
-    private void EnsureBuffers(int width, int height)
+    private void EnsureGdiBuffers(int width, int height)
     {
-        if (_bitmap is not null && _capWidth == width && _capHeight == height) return;
+        if (_capWidth == width && _capHeight == height && _memDc != 0 && _hBitmap != 0) return;
 
         ReleaseGdiResources();
         _capWidth = width;
         _capHeight = height;
-
-        _bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgr32, null);
-        if (_targetImage is not null)
-        {
-            _targetImage.Source = _bitmap;
-        }
-
         _pixelBuffer = new byte[width * height * 4];
 
         nint screenDc = NativeMethods.GetDC(0);
@@ -219,8 +271,11 @@ public sealed class LiveCaptureBackdropService : IOverlayBackdropService
     public void Dispose()
     {
         StopLiveCapture();
-        ReleaseGdiResources();
+        lock (_bufferLock)
+        {
+            ReleaseGdiResources();
+            _pixelBuffer = null;
+        }
         _bitmap = null;
-        _pixelBuffer = null;
     }
 }
