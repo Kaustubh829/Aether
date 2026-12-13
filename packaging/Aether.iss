@@ -1,5 +1,5 @@
 #define MyAppName "Aether"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "Kaustubh829"
 #define MyAppURL "https://github.com/Kaustubh829/Aether"
 #define MyAppExeName "Aether.exe"

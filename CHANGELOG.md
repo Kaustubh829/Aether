@@ -2,6 +2,22 @@
 
 All notable changes to **Aether** will be documented in this file.
 
+## [0.2.0] - 2026-12-14
+
+### Performance
+- Removed per-tile `DropShadowEffect` shader passes from `GlassTileStyle` and `SpatialSliderStyle`.
+- Moved `LiveCaptureBackdropService` GDI screen capture to a dedicated background thread (`1/3` resolution + frame-drop backpressure) so UI input and scrolling are never blocked.
+- Offloaded `SystemMonitorService.Sample()` to `Task.Run`, cached SMTC album artwork by track key, and suspended hidden-page widget subscriptions & WASAPI loopback capture.
+- Added `PerformanceDiagnosticsService` (`FPS`, `Avg/P95 frame ms`, `CPU %`, `Memory MB`, `GC` counts) in **Settings > 18. Diagnostics & About**.
+
+### Interface & Navigation
+- Removed visible vertical scrollbars by default across the dashboard, Settings, and Widget Library while preserving mouse-wheel, touchpad, and keyboard scrolling.
+- Added smooth inertial scrolling (`PageScroller_PreviewMouseWheel`) and 4 configurable scrollbar modes (`Hidden`, `ThinFloating`, `AutoWhileScrolling`, `VisibleAccessible`).
+
+### Wellness (Hydration & Feature 51: Medicine Reminders)
+- Replaced basic Water Tracker with **Advanced Hydration Tracker** (`Glasses`, `Sips`, `Bottles`, `100 ml`, `Custom` modes unified in ml, animated drinking glass with bubbles/reflections, completion pop animation, and cumulative gauge).
+- Added **Medicine Reminder (Feature 51)** beside Hydration in the top-left of `Overview` with local SQLite schedules, 3D-style capsule/tablet/syrup illustrations, animated completion & Undo, and CSV export.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
