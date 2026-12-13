@@ -1,3 +1,4 @@
+using PrismOverlay.Core.Models;
 using PrismOverlay.Core.Services;
 using Xunit;
 
@@ -40,5 +41,24 @@ public class ExpandedFeatureTests
     {
         double actual = UnitConverterService.Convert(cat, val, from, to);
         Assert.Equal(expected, actual, precision: 3);
+    }
+
+    [Fact]
+    public void HydrationSettings_HaveValidDefaults()
+    {
+        var hs = new HydrationSettings();
+        Assert.Equal(2000, hs.DailyGoalMl);
+        Assert.Equal(250, hs.GlassCapacityMl);
+        Assert.Equal(25, hs.SipSizeMl);
+        Assert.Equal(500, hs.BottleCapacityMl);
+    }
+
+    [Fact]
+    public void MedicineReminderSettings_HaveValidDefaults()
+    {
+        var ms = new MedicineReminderSettings();
+        Assert.True(ms.Enabled);
+        Assert.Equal(10, ms.SnoozeMinutes);
+        Assert.False(ms.HideTakenMedicines);
     }
 }
