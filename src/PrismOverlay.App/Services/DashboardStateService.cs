@@ -230,8 +230,15 @@ public sealed class DashboardStateService : IDisposable
 
         if (IsOverlayVisible)
         {
-            LatestMetrics = SysMonitor.Sample();
-            LatestMedia = await Media.GetCurrentMediaAsync();
+            var metricsTask = Task.Run(() => SysMonitor.Sample());
+            var mediaTask = Media.GetCurrentMediaAsync();
+            await Task.WhenAll(metricsTask, mediaTask);
+            LatestMetrics = metricsTask.Result;
+            LatestMedia = mediaTask.Result;
+        }
+        else if (Visualizer.IsCapturing)
+        {
+            Visualizer.Stop();
         }
 
         TickUpdated?.Invoke(this, EventArgs.Empty);

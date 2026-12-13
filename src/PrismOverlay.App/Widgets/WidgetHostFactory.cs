@@ -24,6 +24,36 @@ public sealed partial class WidgetHostFactory
     private readonly Action _requestLayoutRebuild;
     private readonly Action _hideOverlay;
     private readonly Action<string> _switchPage;
+    private readonly List<Action> _activeUnsubscribers = [];
+
+    public void DisposeActivePageSubscriptions()
+    {
+        foreach (var unsub in _activeUnsubscribers)
+        {
+            unsub();
+        }
+        _activeUnsubscribers.Clear();
+    }
+
+    private void SubscribeTick(FrameworkElement owner, Action handler)
+    {
+        void OnTick(object? s, EventArgs e)
+        {
+            if (owner.IsLoaded) owner.Dispatcher.BeginInvoke(handler);
+        }
+        _state.TickUpdated += OnTick;
+        _activeUnsubscribers.Add(() => _state.TickUpdated -= OnTick);
+    }
+
+    private void SubscribeData(FrameworkElement owner, Action handler)
+    {
+        void OnData(object? s, EventArgs e)
+        {
+            if (owner.IsLoaded) owner.Dispatcher.BeginInvoke(handler);
+        }
+        _state.DataChanged += OnData;
+        _activeUnsubscribers.Add(() => _state.DataChanged -= OnData);
+    }
 
     public WidgetHostFactory(
         DashboardStateService state,
@@ -311,7 +341,7 @@ public sealed partial class WidgetHostFactory
             startBtn.Content = _state.PomoRunning ? "Pause" : "Start";
         }
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(startBtn);
@@ -378,7 +408,7 @@ public sealed partial class WidgetHostFactory
             }
         };
 
-        _state.TickUpdated += (_, _) => root.Dispatcher.InvokeAsync(() =>
+        SubscribeTick(root, () =>
         {
             var m = _state.LatestMedia;
             if (m is null) return;
@@ -417,7 +447,7 @@ public sealed partial class WidgetHostFactory
         }
 
         _state.Visualizer.Start();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(() =>
+        SubscribeTick(sp, () =>
         {
             statusTxt.Text = _state.Visualizer.Status;
             var spec = _state.Visualizer.GetSpectrumSnapshot(_state.Config.Settings.VisualizerSensitivity);
@@ -467,7 +497,7 @@ public sealed partial class WidgetHostFactory
             suppress = false;
         }
         Sync();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Sync);
+        SubscribeTick(sp, Sync);
 
         sp.Children.Add(top);
         sp.Children.Add(slider);
@@ -535,7 +565,7 @@ public sealed partial class WidgetHostFactory
         var txt = new TextBlock { FontSize = 13, Foreground = Brushes.White, Margin = new Thickness(0, 0, 0, 8) };
         void Refresh() => txt.Text = _state.MusicSleepActive ? $"Pausing media in {_state.MusicSleepRemainingSec / 60:D2}:{_state.MusicSleepRemainingSec % 60:D2}" : "Sleep timer off";
         Refresh();
-        _state.TickUpdated += (_, _) => sp.Dispatcher.InvokeAsync(Refresh);
+        SubscribeTick(sp, Refresh);
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(AccentBtn("15m", () => { _state.MusicSleepRemainingSec = 900; _state.MusicSleepActive = true; _state.MusicSleepLastTickUtc = DateTime.UtcNow; Refresh(); }));

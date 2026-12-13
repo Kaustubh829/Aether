@@ -229,9 +229,14 @@ public partial class OverlayWindow : Window
     private void RebuildActivePage()
     {
         if (_widgetFactory is null) return;
+        _widgetFactory.DisposeActivePageSubscriptions();
         WidgetCanvas.Children.Clear();
 
         var page = _state.Config.Pages.FirstOrDefault(p => p.Id == _activePageId) ?? _state.Config.Pages.First();
+        if (page.Widgets.All(w => w.WidgetId != "audio_visualizer"))
+        {
+            _state.Visualizer.Stop();
+        }
         foreach (var inst in page.Widgets.Where(w => w.IsVisible))
         {
             WidgetCanvas.Children.Add(_widgetFactory.BuildWidgetCard(inst, page, _isEditMode));
